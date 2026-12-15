@@ -234,6 +234,10 @@ bool OfficePage::open(const QString &name)
         layout = pdfFile->pages();
     } else {
         if (!m_office && m_profile.isValid()) {
+#ifdef Q_OS_MACOS
+            qCDebug(engineTrace) << "Preparing AppKit text services";
+            prepareMacTextServices();
+#endif
             qCDebug(engineTrace) << "Initializing LibreOfficeKit";
             m_office.reset(lok::lok_cpp_init(PlatformPaths::engine().constData(), url(m_profile.path())));
             qCDebug(engineTrace) << "LibreOfficeKit initialization returned";

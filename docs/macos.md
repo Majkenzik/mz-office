@@ -92,6 +92,14 @@ i funkcje zarejestrowane przez `atexit`, więc sprzątanie zasobów aplikacji
 musi zakończyć się wewnątrz `runEditor`. Przy aktualizacji silnika
 należy ponownie sprawdzić zwykłe zakończenie procesu.
 
+[Ślad wątków z macOS 15](https://github.com/Majkenzik/mz-office/actions/runs/49632278676/job/152878813220)
+ujawnił zakleszczenie przy pierwszym otwarciu dokumentu. Główny wątek
+czekał w `RequestHandler::WaitForReady`, a wątek `lo_startmain` czekał na
+obsługę powiadomienia z menu sprawdzania pisowni. Dlatego przed pierwszym
+uruchomieniem LibreOfficeKit [inicjalizujemy](../editor/MacTextServices.mm)
+[systemowy obiekt sprawdzania pisowni](https://developer.apple.com/documentation/appkit/nsspellchecker/shared)
+na wątku okna. Ta operacja nie przekazuje tekstu dokumentu.
+
 Przed wydaniem sprawdzimy na fizycznym Macu
 
 - [ ] odmowę i cofnięcie dostępu do pliku oraz katalogu, współpracę z APFS

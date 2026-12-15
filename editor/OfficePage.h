@@ -157,6 +157,9 @@ protected:
 
 private:
     struct DocumentEvents;
+#ifdef Q_OS_MACOS
+    static void prepareMacTextServices();
+#endif
     bool finishInput();
     enum class FormulaState { Any, Suggestion, Empty };
     bool syncSheet(FormulaState expected = FormulaState::Any);
