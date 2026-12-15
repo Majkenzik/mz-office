@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f1">
+  <meta name="description" content="Otwarty pakiet biurowy na CachyOS z KDE. Pisz, licz i dodawaj adnotacje do PDF lokalnie, bez konta.">
+  <title>MZ Office — Twoje biuro na Linuksie</title>
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#tresc">Przejdź do treści</a>
+  <header class="wrap">
+    <a class="brand" href="#tresc"><img src="images/icon.svg" width="36" height="36" alt="">MZ Office</a>
+    <nav aria-label="Nawigacja">
+      <a href="#pakiet">Pakiet</a>
+      <a href="#polecenia">Polecenia</a>
+      <a href="#prywatnosc">Prywatność</a>
+    </nav>
+    <a class="pill top-link" href="#start">Wypróbuj <span aria-hidden="true">↗</span></a>
+  </header>
+  <main id="tresc">
+    <section class="intro wrap" aria-labelledby="headline">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> CachyOS &nbsp; / &nbsp; KDE Plasma</p>
+        <h1 id="headline">Twoje biuro.<br><em>Po swojemu.</em></h1>
+        <p class="lead">Pisz dokumenty, układaj budżety i poprawiaj PDF-y w jednej aplikacji. Bez konta, bez abonamentu. Także offline.</p>
+        <div class="actions">
+          <a class="pill primary" href="#start">Pobierz na Linuksa <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="plain" href="#polecenia">Poznaj skrót <kbd>/</kbd></a>
+        </div>
+        <p class="version">Wersja testowa <span data-version>0.2.0</span> &nbsp;·&nbsp; GPLv3 lub nowsza</p>
+      </div>
+      <div class="showcase" id="pakiet">
+        <div class="paper paper-a"></div><div class="paper paper-b"></div>
+        <div class="window">
+          <button type="button" class="shot" aria-label="Powiększ zrzut ekranu">
+            <img id="screen" src="images/commands.png" alt="Menu pod ukośnikiem w edytorze MZ Office" width="1160" height="850" fetchpriority="high">
+          </button>
+        </div>
+        <div class="switcher" role="group" aria-label="Wybór widoku aplikacji">
+          <button data-view="commands" aria-pressed="true">Polecenia</button>
+          <button data-view="writer" aria-pressed="false">Tekst</button>
+          <button data-view="sheet" aria-pressed="false">Arkusze</button>
+          <button data-view="pdf" aria-pressed="false">PDF</button>
+          <button data-view="home" aria-pressed="false">Start</button>
+        </div>
+      </div>
+    </section>
+    <section class="details wrap" aria-label="Możliwości pakietu">
+      <article>
+        <span class="tag ink">DOCX &nbsp; ODT</span>
+        <h2>Od notatki do raportu</h2>
+        <p>Wstaw nagłówek lub tabelę przez <kbd>/</kbd>. Sprawdź liczbę słów, popraw nazwę w całym dokumencie jednym poleceniem i zapisz raport jako PDF.</p>
+      </article>
+      <article>
+        <span class="tag leaf">XLSX &nbsp; ODS</span>
+        <h2>Licz na bieżąco</h2>
+        <p>Wpisz formułę raz i wypełnij nią kolejne wiersze. Zaznacz kwoty, żeby zobaczyć sumę i średnią. Kliknij dwukrotnie kartę, by nadać jej nazwę.</p>
+      </article>
+      <article>
+        <span class="tag clay">PDF</span>
+        <h2>Zaznacz, co ważne</h2>
+        <p>Przewijaj strony płynnie lub przejdź od razu do wybranego numeru. Podświetl tekst, zostaw komentarz lub zmień prosty napis i zapisz osobną kopię.</p>
+      </article>
+    </section>
+    <section id="polecenia" class="slash">
+      <div class="wrap split">
+        <div class="demo">
+          <div class="demo-inner">
+            <span class="demo-heading">Notatki ze spotkania</span>
+            <div id="output" aria-live="polite"></div>
+            <label for="command" class="command"><strong>/</strong><input id="command" type="text" autocomplete="off" spellcheck="false" aria-label="Wyszukaj przykładowe polecenie" placeholder="Wpisz nagłówek lub tabela"></label>
+            <div class="results" aria-label="Polecenia"></div>
+            <button type="button" class="reset" hidden>Spróbuj ponownie ↺</button>
+          </div>
+        </div>
+        <div class="aside">
+          <p class="eyebrow">Próba w przeglądarce</p>
+          <h2>Wystarczy <em>ukośnik.</em></h2>
+          <p>W edytorze wpisz <kbd>/</kbd> na początku wiersza lub po spacji. Zacznij pisać nazwę polecenia, wybierz je strzałkami i naciśnij <kbd>Enter</kbd>.</p>
+          <p>Wypróbuj tutaj <kbd>/tab</kbd>. Po wstawieniu tabeli wpisz <kbd>/wiersz</kbd> albo <kbd>/kolumna</kbd>. Przykład działa lokalnie w przeglądarce.</p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap split privacy" id="prywatnosc">
+      <div>
+        <p class="eyebrow"><span class="dot"></span> Praca lokalna</p>
+        <h2>Twoje pliki zostają<br><em>u Ciebie.</em></h2>
+      </div>
+      <div class="aside">
+        <p>Uruchamiamy edytor w odizolowanym środowisku bez dostępu do sieci. Gdy wskażesz plik z innego katalogu, aplikacja dostanie jego kopię.</p>
+        <p>W katalogu roboczym zapisujemy szkice awaryjne. Przed aktualizacją dokumentu lub arkusza zachowujemy poprzednią wersję.</p>
+      </div>
+    </section>
+    <section class="wrap" id="start">
+      <div class="download">
+        <div>
+          <p class="eyebrow">MZ Office <span data-version>0.2.0</span> &nbsp; / &nbsp; x86-64</p>
+          <h2>Wypróbuj u siebie.</h2>
+          <p>Wersja testowa na CachyOS z KDE i Waylandem. Zacznij od kopii dokumentów i sprawdź układ przed udostępnieniem.</p>
+          <!-- release-links -->
+          <p class="source-instructions">W katalogu projektu uruchom <code>./mz-office</code>. Paczkę do pobrania tworzy <code>./tools/release.sh</code>.</p>
+          <!-- end-release-links -->
+        </div>
+        <div class="requirements">
+          <details open>
+            <summary>Co jest potrzebne?</summary>
+            <p>Qt 6.9+ z Quick, SVG i Waylandem, Poppler Qt 6, libarchive, Bubblewrap, Python 3 i LibreOffice z LibreOfficeKit i PDFium. Okno wyboru pliku korzysta z KDialog. Wersja źródłowa wymaga też SDK, CMake, Ninja, pkg-config i g++.</p>
+          </details>
+          <details>
+            <summary>Jak uruchomić pakiet?</summary>
+            <p>Rozpakuj archiwum i otwórz terminal w katalogu programu. Jeśli brakuje LibreOffice, uruchom <code>./prototype/prepare.sh</code>. Skrypt może pobrać biblioteki i rozpakowuje je w katalogu programu. Następnie wpisz <code>./mz-office</code>.</p>
+          </details>
+          <details>
+            <summary>Jakie są ograniczenia?</summary>
+            <p>Złożone dokumenty Office mogą zmieniać układ. Aplikacja nie obsługuje makr ani OCR. Zmiana tekstu PDF wymaga pojedynczego obiektu tekstowego i odpowiednich znaków w czcionce. Nie służy do anonimizacji.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a class="brand" href="#tresc"><img src="images/icon.svg" width="28" height="28" alt="">MZ Office</a><span>Otwarty kod · GPL-3.0-or-later</span><a href="#tresc">Do góry ↑</a></footer>
+  <dialog id="zoom" aria-label="Zrzut ekranu"><button type="button" aria-label="Zamknij podgląd">×</button><img src="images/commands.png" alt="Podgląd aplikacji"></dialog>
+</body>
+</html>

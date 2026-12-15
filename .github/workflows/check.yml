@@ -1,0 +1,27 @@
+name: MZ Office
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check packaging and site sources
+        run: |
+          for f in mz-office prototype/*.sh tools/*.sh tests/*.sh; do bash -n "$f"; done
+          node --check site/main.js
+          python3 -I tests/picker.py
+      - name: Build in disposable Arch container
+        run: docker build --file .github/ci.Dockerfile --tag mz-office-ci .
+      - name: Test editor offline at three scales
+        run: |
+          for scale in 1 1.5 2; do
+            docker run --rm --network none --read-only --user 65534:65534 \
+              --tmpfs /tmp:rw,mode=1777 --tmpfs /documents:rw,mode=1777 \
+              -e QT_SCALE_FACTOR="$scale" mz-office-ci
+          done

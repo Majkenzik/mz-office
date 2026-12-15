@@ -1,0 +1,23 @@
+#pragma once
+
+#include <QFile>
+#include <QFileInfo>
+#include <memory>
+#include <QStringList>
+#include <functional>
+
+// All public names refer to direct children of the sandbox's document directory.
+namespace FileStore {
+using Export = std::function<bool(const QString &path)>;
+
+QStringList files();
+QStringList drafts();
+QString source(const QString &name);
+QString outputName(QString base, const QString &format);
+QByteArray digest(const QString &path);
+bool validPackage(const QString &path, const QString &format, bool verifyOutput = false);
+QString publish(const QString &name, const QByteArray &expectedDigest, const Export &write);
+std::unique_ptr<QFile> claimDraft(const QString &name);
+QString checkpoint(const QString &name, const Export &write);
+void removeDraft(const QString &name);
+}

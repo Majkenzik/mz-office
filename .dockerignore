@@ -1,0 +1,11 @@
+*
+!CMakeLists.txt
+!VERSION
+!assets/
+!editor/
+!prototype/
+!tests/
+prototype/*
+!prototype/sample.fods
+**/__pycache__/
+**/*.pyc

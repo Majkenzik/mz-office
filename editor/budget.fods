@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document
+    xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+    xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+    xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+    xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+    xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0"
+    xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+    xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2"
+    office:mimetype="application/vnd.oasis.opendocument.spreadsheet" office:version="1.3">
+<office:automatic-styles>
+  <style:style style:name="c0" style:family="table-column"><style:table-column-properties style:column-width="5.5cm"/></style:style>
+  <style:style style:name="c1" style:family="table-column"><style:table-column-properties style:column-width="3.8cm"/></style:style>
+  <style:style style:name="c2" style:family="table-column"><style:table-column-properties style:column-width="3.4cm"/></style:style>
+  <style:style style:name="c3" style:family="table-column"><style:table-column-properties style:column-width="3.4cm"/></style:style>
+  <style:style style:name="c4" style:family="table-column"><style:table-column-properties style:column-width="3.4cm"/></style:style>
+  <style:style style:name="row" style:family="table-row"><style:table-row-properties style:row-height="0.82cm" style:use-optimal-row-height="false"/></style:style>
+  <number:number-style style:name="cur" number:language="pl" number:country="PL"><number:number number:decimal-places="2" number:min-decimal-places="2" number:grouping="true"/><number:text> zł</number:text></number:number-style>
+  <style:style style:name="head" style:family="table-cell">
+    <style:table-cell-properties fo:background-color="#106747" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="left"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#ffffff"/>
+  </style:style>
+  <style:style style:name="headn" style:family="table-cell" style:data-style-name="cur">
+    <style:table-cell-properties fo:background-color="#106747" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="right"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#ffffff"/>
+  </style:style>
+  <style:style style:name="normal" style:family="table-cell">
+    <style:table-cell-properties fo:background-color="#ffffff" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="left"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+  </style:style>
+  <style:style style:name="normaln" style:family="table-cell" style:data-style-name="cur">
+    <style:table-cell-properties fo:background-color="#ffffff" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="right"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+  </style:style>
+  <style:style style:name="light" style:family="table-cell">
+    <style:table-cell-properties fo:background-color="#f5f9f6" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="left"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+  </style:style>
+  <style:style style:name="lightn" style:family="table-cell" style:data-style-name="cur">
+    <style:table-cell-properties fo:background-color="#f5f9f6" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="right"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+  </style:style>
+  <style:style style:name="total" style:family="table-cell">
+    <style:table-cell-properties fo:background-color="#dbf3e5" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="left"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#0f553e"/>
+  </style:style>
+  <style:style style:name="totaln" style:family="table-cell" style:data-style-name="cur">
+    <style:table-cell-properties fo:background-color="#dbf3e5" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:paragraph-properties fo:text-align="right"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#0f553e"/>
+  </style:style>
+</office:automatic-styles>
+<office:body>
+  <office:spreadsheet>
+    <table:table table:name="Katalog">
+      <table:table-column table:style-name="c0"/>
+      <table:table-column table:style-name="c1"/>
+      <table:table-column table:style-name="c2"/>
+      <table:table-column table:style-name="c3"/>
+      <table:table-column table:style-name="c4"/>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Pozycja</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Dział</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Plan</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Wydatki</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Pozostało</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Zdjęcia produktowe</text:p></table:table-cell>
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Studio</text:p></table:table-cell>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="3600"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="3400"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="200" table:formula="of:=[.C2]-[.D2]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Projekt okładki</text:p></table:table-cell>
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Projekt</text:p></table:table-cell>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="1800"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="1750"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="50" table:formula="of:=[.C3]-[.D3]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Redakcja tekstu</text:p></table:table-cell>
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Treść</text:p></table:table-cell>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="1200"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="1150"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="50" table:formula="of:=[.C4]-[.D4]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Próby koloru</text:p></table:table-cell>
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Druk</text:p></table:table-cell>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="500"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="420"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="80" table:formula="of:=[.C5]-[.D5]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Papier ozdobny</text:p></table:table-cell>
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Druk</text:p></table:table-cell>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="2200"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="2080"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="120" table:formula="of:=[.C6]-[.D6]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Oprawa katalogu</text:p></table:table-cell>
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Druk</text:p></table:table-cell>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="900"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="780"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="120" table:formula="of:=[.C7]-[.D7]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Transport</text:p></table:table-cell>
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Logistyka</text:p></table:table-cell>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="400"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="300"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="100" table:formula="of:=[.C8]-[.D8]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Promocja</text:p></table:table-cell>
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Media</text:p></table:table-cell>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="1100"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="850"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="250" table:formula="of:=[.C9]-[.D9]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="total" office:value-type="string"><text:p>Razem</text:p></table:table-cell>
+        <table:table-cell table:style-name="total" office:value-type="string"><text:p></text:p></table:table-cell>
+        <table:table-cell table:style-name="totaln" office:value-type="float" office:value="11700" table:formula="of:=SUM([.C2:.C9])"/>
+        <table:table-cell table:style-name="totaln" office:value-type="float" office:value="10730" table:formula="of:=SUM([.D2:.D9])"/>
+        <table:table-cell table:style-name="totaln" office:value-type="float" office:value="970" table:formula="of:=SUM([.E2:.E9])"/>
+      </table:table-row>
+    </table:table>
+    <table:table table:name="Wystawa">
+      <table:table-column table:style-name="c0"/>
+      <table:table-column table:style-name="c1"/>
+      <table:table-column table:style-name="c2"/>
+      <table:table-column table:style-name="c3"/>
+      <table:table-column table:style-name="c4"/>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Pozycja</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Dział</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Plan</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Wydatki</text:p></table:table-cell>
+        <table:table-cell table:style-name="head" office:value-type="string"><text:p>Pozostało</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Wynajem sali</text:p></table:table-cell>
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Lokal</text:p></table:table-cell>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="2500"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="2000"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="500" table:formula="of:=[.C2]-[.D2]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Oświetlenie</text:p></table:table-cell>
+        <table:table-cell table:style-name="light" office:value-type="string"><text:p>Scena</text:p></table:table-cell>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="1200"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="1050"/>
+        <table:table-cell table:style-name="lightn" office:value-type="float" office:value="150" table:formula="of:=[.C3]-[.D3]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Wydruki</text:p></table:table-cell>
+        <table:table-cell table:style-name="normal" office:value-type="string"><text:p>Druk</text:p></table:table-cell>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="800"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="720"/>
+        <table:table-cell table:style-name="normaln" office:value-type="float" office:value="80" table:formula="of:=[.C4]-[.D4]"/>
+      </table:table-row>
+      <table:table-row table:style-name="row">
+        <table:table-cell table:style-name="total" office:value-type="string"><text:p>Razem</text:p></table:table-cell>
+        <table:table-cell table:style-name="total" office:value-type="string"><text:p></text:p></table:table-cell>
+        <table:table-cell table:style-name="totaln" office:value-type="float" office:value="4500" table:formula="of:=SUM([.C2:.C4])"/>
+        <table:table-cell table:style-name="totaln" office:value-type="float" office:value="3770" table:formula="of:=SUM([.D2:.D4])"/>
+        <table:table-cell table:style-name="totaln" office:value-type="float" office:value="730" table:formula="of:=SUM([.E2:.E4])"/>
+      </table:table-row>
+    </table:table>
+  </office:spreadsheet>
+</office:body>
+</office:document>

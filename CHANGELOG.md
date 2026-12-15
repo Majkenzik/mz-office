@@ -1,0 +1,37 @@
+# Historia zmian
+
+## 0.2.0 · wydanie testowe
+
+- Ciągłe przewijanie dokumentów i PDF, skok do numeru strony przez Ctrl+G
+  i zachowanie widocznego miejsca przy zmianie powiększenia. Edytor rysuje
+  fragmenty stron w oknie i niewielki margines na przewijanie.
+- W tekście Ctrl+H pozwala zastąpić lub usunąć wszystkie wystąpienia jednym
+  poleceniem. Dostępne są przełączniki wielkości liter i całych słów.
+  Dodano licznik słów i znaków dokumentu lub zaznaczenia.
+- Polecenia pod ukośnikiem rozpoznają tabelę i pozwalają wstawiać oraz
+  usuwać wiersze i kolumny. Skróty obejmują nagłówki, podział strony
+  i wyrównanie akapitu.
+- W arkuszach Ctrl+G wybiera komórkę lub zakres. Ctrl+D i Ctrl+R wypełniają
+  zaznaczenie, a pasek stanu pokazuje sumę i średnią. Dwuklik zmienia nazwę
+  karty. Wprowadzanie wartości czeka na wcześniejsze polecenia nawigacji.
+- Przed zmianą dokumentu można zapisać jego bieżącą wersję w tym samym
+  pliku. Zapis PDF i pierwszy zapis kopii zewnętrznej wymagają nowej nazwy.
+- Ograniczenia obejmują złożone dokumenty Office, szyfrowanie, makra, OCR
+  i bezpośrednie drukowanie. Edycja napisu w PDF wymaga odpowiedniej
+  struktury tekstu oraz dostępnych glifów i nie służy do anonimizacji.
+
+## 0.1.0 · wydanie testowe
+
+- Wspólny ekran startowy, otwieranie kopii z KDialog i praca offline na KDE Wayland.
+- Dokumenty DOCX i ODT. Menu pod ukośnikiem, style, listy, tabele, obrazy,
+  formatowanie, wyszukiwanie i zamiana pojedynczych wystąpień.
+- Skoroszyty XLSX i ODS. Wpisywanie wartości i formuł, nawigacja po adresie,
+  karty, podstawowe formatowanie i eksport do PDF.
+- PDF z komentarzami, podświetlaniem i ograniczoną zamianą istniejącego tekstu.
+- Zapis do pliku tymczasowego, kontrola zmian na dysku, poprzednia wersja
+  dokumentu i lokalne szkice po awarii.
+
+Wydanie służy do testów. Wierność złożonych dokumentów i arkuszy wymaga
+weryfikacji. Nie ma obsługi haseł, makr, OCR i drukowania bezpośredniego.
+Otwieranie, konwersja i zapis są synchroniczne. PDF zapisuj pod nową nazwą.
+Zmiana tekstu PDF nie służy do anonimizacji.
