@@ -21,7 +21,9 @@ LibreOfficeKit i obraz DMG LibreOffice. Sprawdza SHA-256 każdego pobranego
 pliku. Nie używa instalatora ani uprawnień administratora. Testuje silnik
 w osobnych procesach i buduje [pakiet aplikacji](build.sh) z włączonym
 testem okna. Przed startem aplikacji odmontowuje obraz LibreOffice
-i przenosi katalog Qt. Po zakończeniu usuwa katalog kompilacji.
+i przenosi katalog Qt. Uruchamia aplikację dwukrotnie i za każdym
+razem czeka na zakończenie procesu z kodem zero. Po zakończeniu
+usuwa katalog kompilacji.
 System może zachować kontener aplikacji z danymi testowymi.
 
 [Test w aplikacji](../../tests/mac.cpp) sprawdza między innymi

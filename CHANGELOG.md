@@ -7,9 +7,9 @@
   zwinąć. F8 włącza tryb skupienia, a F1 wyświetla skróty klawiszowe.
 - Edytor utrzymuje widoczny kursor przy zmianie powiększenia. Przykład
   „Plan na środę” zawiera edytowalne nagłówki, tabelę oraz ilustrację.
-- W Linuksie obejście błędu LibreOfficeKit 26.8 zapobiega zawieszeniu
-  przy zamykaniu dokumentu z grafiką. Po zwolnieniu obiektów aplikacji
-  proces pomija końcowe destruktory statyczne bibliotek.
+- Po zwolnieniu obiektów aplikacji proces pomija końcowe destruktory
+  statyczne bibliotek. Obejście dla LibreOfficeKit 26.8 dotyczy zawieszenia
+  po pracy z grafiką w Linuksie i awarii autokorekty przy wyjściu na Macu.
 - [Port na macOS](docs/macos.md) zawiera okno Qt, obsługę plików z Findera,
   zapis kopii, podgląd i wyszukiwanie w PDF. Na Apple Silicon testujemy
   osobno silnik i aplikację z podpisem ad hoc oraz App Sandbox.

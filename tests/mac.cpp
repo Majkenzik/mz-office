@@ -275,6 +275,11 @@ int macSmokeTest(QQuickWindow *window)
     failures += pdfTest(page, base);
     failures += calcTest(window, page, base);
     failures += filesTest(window, page, panel, base);
+    if (!failures) {
+        CHECK(!page->modified());
+        CHECK(window->close());
+        CHECK(!window->isVisible());
+    }
     qInfo() << "Studio test groups failed:" << failures;
     return failures ? 1 : 0;
 }

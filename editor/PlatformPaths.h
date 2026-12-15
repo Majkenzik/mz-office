@@ -3,11 +3,15 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
-#include <QTemporaryDir>
+#include <QVariant>
 
 // The Linux launcher mounts exactly these directories inside Bubblewrap.
 // A Mac bundle carries the engine and uses the app's own data container.
 namespace PlatformPaths {
+#ifdef Q_OS_MACOS
+inline constexpr auto inboxProperty = "mzIncomingDirectory";
+#endif
+
 inline QString documents()
 {
 #ifdef Q_OS_MACOS
@@ -22,8 +26,7 @@ inline QString documents()
 inline QString incoming()
 {
 #ifdef Q_OS_MACOS
-    static const QTemporaryDir directory;
-    return directory.isValid() ? directory.path() + "/" : QString();
+    return QCoreApplication::instance()->property(inboxProperty).toString();
 #else
     return QStringLiteral("/import/");
 #endif

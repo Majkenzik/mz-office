@@ -9,6 +9,7 @@
 #include "PlatformPaths.h"
 #include <QApplication>
 #include <QScreen>
+#include <QTemporaryDir>
 #ifdef MZ_MAC_SMOKE_TEST
 int macSmokeTest(QQuickWindow *window);
 #endif
@@ -54,12 +55,13 @@ int runEditor(int argc, char **argv)
 {
 #ifdef Q_OS_MACOS
     qputenv("SAL_USE_VCLPLUGIN", "svp");
-    // LibreOffice 26.8 can release Writer's AutoCorrect document after
-    // DefaultItemInstanceManager has been destroyed at process shutdown.
-    // Use the same per-process workaround as the Linux launcher.
-    qputenv("SVL_DISABLE_ITEM_INSTANCE_MANAGER", "1");
     qputenv("QV4_FORCE_INTERPRETER", "1");
     QApplication app(argc, argv);
+    // Keep imported files on the same lifetime as the editor, independent
+    // of library static destructors and even if QML fails to initialize.
+    QTemporaryDir inbox;
+    if (!inbox.isValid()) return 1;
+    app.setProperty(PlatformPaths::inboxProperty, inbox.path() + "/");
     MacPicker picker;
 #ifdef MZ_MAC_SMOKE_TEST
     if (app.arguments().contains("--self-test")) QStandardPaths::setTestModeEnabled(true);

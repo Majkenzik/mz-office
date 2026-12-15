@@ -110,5 +110,8 @@ export QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software LANG=en_US.UTF-8
 python3 -I - "$root/build/MZ Office.app/Contents/MacOS/MZ Office" "$marker" <<'PY'
 import subprocess
 import sys
-subprocess.run([sys.argv[1], "--self-test", sys.argv[2]], check=True, timeout=150)
+for attempt in (1, 2):
+    print(f"Studio launch {attempt}", flush=True)
+    subprocess.run([sys.argv[1], "--self-test", sys.argv[2]], check=True, timeout=150)
+    print(f"PASS Studio process {attempt} exited normally", flush=True)
 PY

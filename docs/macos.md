@@ -81,6 +81,17 @@ o wskazanie tego samego folderu. Kolejny zapis sprawdza SHA-256 i zachowuje
 poprzednią wersję. Szkice i kopie zapasowe trafiają do kontenera aplikacji.
 Kopie z różnych folderów trafiają do osobnych podkatalogów.
 
+[Pierwszy przebieg Studio na macOS 26](https://github.com/Majkenzik/mz-office/actions/runs/49623026652/job/152823196611)
+ukończył testy w oknie, po czym Writer uległ awarii podczas zwalniania
+statycznego obiektu autokorekty. [Wyłączenie menedżera instancji](https://github.com/Majkenzik/mz-office/actions/runs/49625464690/job/152831906064)
+zmieniło ślad awarii, ale nie rozwiązało problemu. [Kod uruchomieniowy](../editor/EngineMain.cpp)
+po powrocie z edytora wywołuje `std::_Exit` z zachowaniem kodu wyjścia.
+Wcześniej kończy się czas życia dokumentów, profilu, katalogu importu,
+obiektu LibreOfficeKit oraz Qt. To obejście pomija statyczne destruktory
+i funkcje zarejestrowane przez `atexit`, więc sprzątanie zasobów aplikacji
+musi zakończyć się wewnątrz `runEditor`. Przy aktualizacji silnika
+należy ponownie sprawdzić zwykłe zakończenie procesu.
+
 Przed wydaniem sprawdzimy na fizycznym Macu
 
 - [ ] odmowę i cofnięcie dostępu do pliku oraz katalogu, współpracę z APFS
