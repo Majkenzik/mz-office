@@ -12,7 +12,14 @@ lokalnie. Konto i dostęp do internetu nie są potrzebne do pracy.
 [Wyniki testów](https://github.com/Majkenzik/mz-office/actions/workflows/check.yml) ·
 [Zgłoś błąd](https://github.com/Majkenzik/mz-office/issues/new/choose)
 
-![Menu poleceń w MZ Office](site/images/commands.png)
+![Edytor Studio na Linuksie z przykładowym dokumentem](docs/studio-linux.png)
+
+## Wersja rozwojowa
+
+Studio działa w edytorze na Linuksie. Powyżej widać okno aplikacji 1160 × 850
+z przykładem „Plan na środę”. Zachowaliśmy też [pierwotną makietę](docs/studio-kde.png).
+Wydanie 0.3.0 zawiera wcześniejszy interfejs. [Próby Writer i Calc na Macu](docs/macos.md)
+przeszły na Apple Silicon z macOS 15.8.3 i 26.7.3. Nie ma jeszcze pakietu dla macOS.
 
 ## Zacznij pracę
 
@@ -60,7 +67,21 @@ na pasku, aby przenieść okno. Dwuklik maksymalizuje je lub przywraca do
 poprzednich wymiarów. Rozmiar zmienisz, przeciągając krawędź albo narożnik.
 Przy zamykaniu dokumentu z niezapisanymi zmianami program zapyta o zapis.
 
-| Widok | Dostępne funkcje |
+**Panel Studio.** Przycisk obok logo lub `Ctrl+\` pokazuje i ukrywa panel.
+W oknie węższym niż 980 pikseli panel otwiera się nad treścią. Znajdziesz
+w nim aktywny plik, do dwóch ostatnio zmienionych plików z katalogu roboczego
+oraz spis treści, karty arkusza lub strony PDF. **F8** włącza tryb skupienia.
+**F1** otwiera listę skrótów dla bieżącego typu pliku. Opcje „Zapisz jako”
+i „Eksportuj PDF” są w menu **…** obok przycisku „Zapisz”.
+
+Spis treści odświeża się przy otwieraniu, zapisie i utworzeniu szkicu.
+Rozpoznaje nagłówki ODT oraz typowe style Heading i poziomy konspektu DOCX.
+Niestandardowe style mogą zostać pominięte. Przy powtarzających się tytułach
+silnik może przejść do pierwszego wystąpienia. Aby ograniczyć koszt odczytu,
+panel pokazuje do 500 nagłówków o długości do 512 znaków i pomija dokumenty,
+których główna część XML przekracza 8 MiB. Nadal można je edytować.
+
+| Widok w wydaniu 0.3.0 | Dostępne funkcje |
 |---|---|
 | [Tekst](site/images/writer.png) | ODT i DOCX, style, czcionki, kolory, wyrównanie, listy, edycja tabel, obrazy, licznik słów i znaków, wyszukiwanie i zamiana, eksport PDF |
 | [Arkusz](site/images/sheet.png) | ODS i XLSX, pasek formuły, przeliczanie, wypełnianie zakresów, suma i średnia zaznaczenia, zarządzanie kartami, wiersze, kolumny, formaty liczb i eksport PDF |
@@ -110,6 +131,7 @@ wygląd przed udostępnieniem. Narzędzie nie służy do anonimizacji.
 
 | Skrót | Działanie |
 |---|---|
+| F1, F8, `Ctrl+\` | Skróty klawiszowe, tryb skupienia, panel boczny w Studio |
 | Ctrl+N, Ctrl+Shift+N | Nowy dokument, nowy arkusz |
 | Ctrl+O, Ctrl+W | Otwórz plik, wróć na ekran startowy |
 | Ctrl+S, Ctrl+Shift+S | Zapisz, zapisz jako |

@@ -1,5 +1,18 @@
 # Historia zmian
 
+## W przygotowaniu
+
+- [Studio](docs/studio-linux.png) łączy panel plików, wyszukiwanie i nawigację
+  po nagłówkach dokumentu, kartach arkusza lub stronach PDF. Panel można
+  zwinąć. F8 włącza tryb skupienia, a F1 wyświetla skróty klawiszowe.
+- Edytor utrzymuje widoczny kursor przy zmianie powiększenia. Przykład
+  „Plan na środę” zawiera edytowalne nagłówki, tabelę oraz ilustrację.
+- W Linuksie obejście błędu LibreOfficeKit 26.8 zapobiega zawieszeniu
+  przy zamykaniu dokumentu z grafiką. Po zwolnieniu obiektów aplikacji
+  proces pomija końcowe destruktory statyczne bibliotek.
+- [Próba silnika na macOS](docs/macos.md) obejmuje edycję i ponowne
+  otwieranie ODT, DOCX, ODS i XLSX na Apple Silicon.
+
 ## 0.3.0 · wydanie testowe
 
 - Jeden nagłówek łączy nazwę dokumentu, akcje pliku i przyciski okna.

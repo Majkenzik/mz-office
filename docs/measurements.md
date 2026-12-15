@@ -1,5 +1,25 @@
 # Czas reakcji i pamięć
 
+## Studio · wersja rozwojowa
+
+Pomiar na CachyOS 15 grudnia 2026 r. dla rewizji `e737eb1`, Qt 6.12.1
+i LibreOffice 26.8.3-2. [Test](../tests/benchmark.cpp) otwiera „Plan na środę”
+z ilustracją, tabelą i panelem Studio. Start obejmuje czas do wyświetlenia
+okna i kursora. Reakcja na literę to mediana 15 pomiarów do wyrenderowania
+znaku w pustym dokumencie. Qt rysuje programowo, bez fizycznego monitora.
+
+| Skala Qt | Start | Reakcja na literę | RSS jednego okna | RSS po 1. i 100. ponownym otwarciu |
+|---|---:|---:|---:|---:|
+| 100% | 290 ms | 5,6 ms | 337,0 MiB | 350,4 → 361,5 MiB |
+| 150% | 282 ms | 9,4 ms | 346,0 MiB | 365,9 → 372,2 MiB |
+| 200% | 284 ms | 9,7 ms | 361,0 MiB | 372,8 → 379,1 MiB |
+
+Po 12 przesunięciach kursora silnik nie musiał ponownie rysować tekstu.
+RSS uwzględnia biblioteki współdzielone. Przy skali 100% PSS pierwszego
+okna wynosił 259,3 MiB. W tym pojedynczym przebiegu RSS wzrósł o 6,3–11,1 MiB
+między pierwszym a setnym ponownym otwarciem. Dalsza ocena wymaga dłuższych
+sesji i większych plików. Zmieniła się też treść próbki względem wersji 0.2.0.
+
 ## MZ Office 0.2.0
 
 Lokalny pomiar 15 grudnia 2026 r. na CachyOS, kompilacja Release ze źródeł.
