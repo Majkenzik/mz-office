@@ -20,8 +20,9 @@ Studio działa w edytorze na Linuksie. Powyżej widać okno aplikacji 1160 × 85
 z przykładem „Plan na środę”. Zachowaliśmy też [pierwotną makietę](docs/studio-kde.png).
 Wydanie 0.3.0 zawiera wcześniejszy interfejs.
 
-[Prace nad wersją dla Maca](docs/macos.md) obejmują Apple Silicon,
-pakiet aplikacji z Qt i LibreOfficeKit, systemowy wybór plików i czytnik PDF.
+[Studio na Macu](docs/macos.md) przeszło testy na Apple Silicon
+z macOS 15.8.3 i 26.7.3. Edytor otwiera i zapisuje ODT, DOCX, ODS i XLSX.
+Na Macu PDF można przeglądać, przeszukiwać i kopiować z niego tekst.
 [Instrukcja dla programistów](packaging/macos/README.md) opisuje kompilację
 oraz sposób testowania. Nie ma jeszcze wydania dla macOS. Poniższe instrukcje
 i lista funkcji dotyczą Linuksa.

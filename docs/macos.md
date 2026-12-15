@@ -1,10 +1,33 @@
 # MZ Office na macOS
 
-[Studio w wersji linuksowej](studio-linux.png) jest punktem wyjścia dla
-interfejsu na Macu. Dla Apple Silicon mamy osobne testy silnika i pakietu aplikacji.
+Studio działa w oknie Qt na Apple Silicon.
 Wersja macOS pozostaje eksperymentalna. Nie opublikowaliśmy instalatora.
 
-## 1. Próba silnika na Apple Silicon
+## Testy pakietu MZ Office.app
+
+W [GitHub Actions](https://github.com/Majkenzik/mz-office/actions/runs/49642439077)
+sprawdziliśmy [rewizję a999adb](https://github.com/Majkenzik/mz-office/commit/a999adbca883f589ec1328f8e3a1210a3e7374d2)
+z Qt 6.12.1 i LibreOffice 26.8.3. Po odmontowaniu obrazu LibreOffice
+i przeniesieniu katalogu Qt [skrypt](../.github/test-macos-app.py)
+na każdym systemie dwukrotnie uruchomił zbudowany tam pakiet i sprawdził
+kod zakończenia obu procesów. Pakiety miały podpis ad hoc.
+
+| System | Silnik w osobnych procesach | Pełne okno Studio z App Sandbox |
+|---|---|---|
+| [macOS 15.8.3](https://github.com/Majkenzik/mz-office/actions/runs/49642439077/job/152892712022) | 5 z 5 prób | Dwa uruchomienia, dwa poprawne zamknięcia |
+| [macOS 26.7.3](https://github.com/Majkenzik/mz-office/actions/runs/49642439077/job/152903553818) | 5 z 5 prób | Dwa uruchomienia, dwa poprawne zamknięcia |
+
+W obu systemach sprawdziliśmy panel, spis treści, F8, wstawianie nagłówka
+i tabeli poleceniami `/`, edycję i ponowne otwarcie ODT, DOCX, ODS i XLSX
+oraz eksport, wyszukiwanie i odczyt PDF. Symulowane zdarzenia sprawdziły
+ochronę niezapisanych zmian. Testy korzystały z renderowania programowego
+i sztucznych danych. Nie obejmowały ręcznego użycia Findera ani paneli
+uprawnień. Pakiet testowy z pełną kopią LibreOffice zajmował około 1 GiB.
+
+Dla tej samej rewizji [zadanie Arch Linux](https://github.com/Majkenzik/mz-office/actions/runs/49642439249/job/152892712672)
+wykonało po 33 testy w skalach 100%, 150% i 200%. Wszystkie przeszły.
+
+## 1. Wcześniejsza próba silnika na Apple Silicon
 
 [GitHub Actions](https://github.com/Majkenzik/mz-office/actions/runs/49582671027)
 uruchamia [dwa zadania](../.github/workflows/macos.yml) dla rewizji
@@ -116,7 +139,6 @@ tryb skupienia i polecenia `/`. [Nagłówek](../editor/WindowFrame.qml)
 pozostawia miejsce na systemowe przyciski macOS. W [menu aplikacji](../editor/Main.qml)
 działania mają odpowiedniki na pasku narzędzi. „Znajdź i zamień”
 ma skrót ⌥⌘F, aby zachować systemowe działanie ⌘H.
-Wyniki publicznego testu dotyczą interfejsu wskazanego w rewizji zadania.
 
 - [ ] Sprawdzić [systemowe menu](https://doc.qt.io/qt-6/qml-qtquick-controls-menubar.html)
   oraz ⌘O, ⌘S, ⌘Z, ⌘F, ⌥⌘F, ⌘W i ⌘Q, również podczas edycji formuły.
