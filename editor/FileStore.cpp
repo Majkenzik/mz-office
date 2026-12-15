@@ -1,4 +1,5 @@
 #include "FileStore.h"
+#include "PlatformPaths.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -13,11 +14,12 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/file.h>
+#include <stdio.h>
 
 namespace {
-const QString root = "/documents/";
-const QString recovery = root + ".mz-recovery/";
-const QString versions = root + ".mz-backup/";
+using PlatformPaths::documents;
+QString recovery() { return documents() + ".mz-recovery/"; }
+QString versions() { return documents() + ".mz-backup/"; }
 const QStringList formats{"odt", "docx", "ods", "xlsx", "pdf"};
 
 QStringList list(const QString &dir)
@@ -40,10 +42,21 @@ bool privateFolder(const QString &path)
 
 bool backup(const QString &current, const QString &name, const QByteArray &hash)
 {
-    if (!privateFolder(versions) || QFileInfo(versions + name).isSymLink())
+    auto dir = versions();
+    if (!privateFolder(dir))
+        return false;
+#ifdef Q_OS_MACOS
+    if (QFileInfo(current).absolutePath() != QDir(documents()).absolutePath()) {
+        // Keep backups from different user-selected directories separate.
+        dir += QCryptographicHash::hash(QFileInfo(current).absolutePath().toUtf8(),
+                                         QCryptographicHash::Sha256).toHex() + "/";
+        if (!privateFolder(dir)) return false;
+    }
+#endif
+    if (QFileInfo(dir + name).isSymLink())
         return false;
     QFile src(current);
-    QSaveFile dest(versions + name);
+    QSaveFile dest(dir + name);
     if (!src.open(QIODevice::ReadOnly) || !dest.open(QIODevice::WriteOnly))
         return false;
     QCryptographicHash check(QCryptographicHash::Sha256);
@@ -55,6 +68,17 @@ bool backup(const QString &current, const QString &name, const QByteArray &hash)
         check.addData(QByteArrayView(chunk.constData(), n));
     }
     return check.result() == hash && dest.commit();
+}
+
+// On both systems, creation must fail atomically if another writer wins
+// between the initial existence check and publication of the staged file.
+int publishNew(const QByteArray &from, const QByteArray &to)
+{
+#ifdef Q_OS_MACOS
+    return ::renameatx_np(AT_FDCWD, from.constData(), AT_FDCWD, to.constData(), RENAME_EXCL);
+#else
+    return ::renameat2(AT_FDCWD, from.constData(), AT_FDCWD, to.constData(), RENAME_NOREPLACE);
+#endif
 }
 
 QString writeStaged(const QString &dir, const QString &name, const QByteArray &expected,
@@ -94,7 +118,7 @@ QString writeStaged(const QString &dir, const QString &name, const QByteArray &e
     if (draft || !expected.isEmpty()) {
         if (::rename(from, to) != 0)
             return failure;
-    } else if (::renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE) != 0) {
+    } else if (publishNew(from, to) != 0) {
         return errno == EEXIST ? taken : failure;
     }
     int fd = ::open(QFile::encodeName(dir), O_RDONLY | O_DIRECTORY);
@@ -106,21 +130,23 @@ QString writeStaged(const QString &dir, const QString &name, const QByteArray &e
 }
 }
 
-QStringList FileStore::files() { return list(root); }
+QStringList FileStore::files() { return list(documents()); }
 QStringList FileStore::drafts()
 {
-    return QFileInfo::exists(recovery) && privateFolder(recovery) ? list(recovery) : QStringList{};
+    return QFileInfo::exists(recovery()) && privateFolder(recovery()) ? list(recovery()) : QStringList{};
 }
 
 QString FileStore::source(const QString &name)
 {
     if (name == ":import") {
-        const auto entries = list("/import");
-        return entries.size() == 1 ? "/import/" + entries.first() : QString();
+        const auto path = PlatformPaths::incoming();
+        if (path.isEmpty()) return {};
+        const auto entries = list(path);
+        return entries.size() == 1 ? path + entries.first() : QString();
     }
     if (name.startsWith(":draft/") && drafts().contains(name.mid(7)))
-        return recovery + name.mid(7);
-    return files().contains(name) ? root + name : QString();
+        return recovery() + name.mid(7);
+    return files().contains(name) ? documents() + name : QString();
 }
 
 QString FileStore::outputName(QString base, const QString &format)
@@ -183,18 +209,24 @@ bool FileStore::validPackage(const QString &path, const QString &format, bool ve
     return found && status == ARCHIVE_EOF;
 }
 
-QString FileStore::publish(const QString &name, const QByteArray &expectedDigest, const Export &write)
+QString FileStore::publish(const QString &name, const QByteArray &expectedDigest, const Export &write,
+                           const QString &directory)
 {
-    return writeStaged(root, name, expectedDigest, write, false);
+#ifdef Q_OS_MACOS
+    if (!directory.isEmpty() && QDir::isAbsolutePath(directory))
+        return writeStaged(QDir::cleanPath(directory) + "/", name, expectedDigest, write, false);
+#endif
+    if (!directory.isEmpty()) return "Nieprawidłowy katalog docelowy.";
+    return writeStaged(documents(), name, expectedDigest, write, false);
 }
 
 // Separate windows run in separate PID namespaces. The kernel lock on this
 // sibling file survives atomic replacement of the actual recovery snapshot.
 std::unique_ptr<QFile> FileStore::claimDraft(const QString &name)
 {
-    if (!privateFolder(recovery) || name.contains('/') || name.isEmpty())
+    if (!privateFolder(recovery()) || name.contains('/') || name.isEmpty())
         return {};
-    auto file = std::make_unique<QFile>(recovery + "." + name + ".lease");
+    auto file = std::make_unique<QFile>(recovery() + "." + name + ".lease");
     const int fd = ::open(QFile::encodeName(file->fileName()), O_CREAT | O_NOFOLLOW | O_RDWR | O_CLOEXEC, 0600);
     if (fd < 0)
         return {};
@@ -207,14 +239,14 @@ std::unique_ptr<QFile> FileStore::claimDraft(const QString &name)
 
 QString FileStore::checkpoint(const QString &name, const Export &write)
 {
-    return privateFolder(recovery) ? writeStaged(recovery, name, {}, write, true)
+    return privateFolder(recovery()) ? writeStaged(recovery(), name, {}, write, true)
                                    : "Nie można utworzyć prywatnego katalogu odzyskiwania.";
 }
 
 void FileStore::removeDraft(const QString &name)
 {
-    if (name.isEmpty() || name.contains('/') || !privateFolder(recovery))
+    if (name.isEmpty() || name.contains('/') || !privateFolder(recovery()))
         return;
-    QFile::remove(recovery + name);
-    QFile::remove(recovery + "." + name + ".lease");
+    QFile::remove(recovery() + name);
+    QFile::remove(recovery() + "." + name + ".lease");
 }

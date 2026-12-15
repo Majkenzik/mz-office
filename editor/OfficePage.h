@@ -79,6 +79,10 @@ public:
     Q_INVOKABLE QStringList drafts() const;
     Q_INVOKABLE bool open(const QString &name);
     Q_INVOKABLE bool saveCopy(const QString &name, const QString &format);
+#ifdef Q_OS_MACOS
+    // Deliberately not invokable from QML. Only the native picker supplies a path.
+    bool saveSelectedCopy(const QString &path, const QString &format);
+#endif
     Q_INVOKABLE bool save();
     Q_INVOKABLE bool checkpoint();
     Q_INVOKABLE void discardDraft();
@@ -174,7 +178,7 @@ private:
     void pastePicture(QImage image);
     void dispatch(const QString &name, const QJsonObject &args = {}, bool edit = true);
     bool writeFile(const QString &path, const QString &format, QVariantList &outline);
-    bool publish(const QString &name, const QString &format, bool overwrite);
+    bool publish(const QString &name, const QString &format, bool overwrite, const QString &directory = {});
     QRectF local(const QRectF &rect, int index) const;
     QList<QRectF> mappedSelection(int from, int to) const;
     void blinkReset();
@@ -185,7 +189,7 @@ private:
     std::unique_ptr<lok::Document> m_doc;
     std::unique_ptr<QTemporaryDir> m_work;
     std::unique_ptr<PdfDocument> m_pdf;
-    QString m_title, m_format, m_file, m_draft;
+    QString m_title, m_format, m_file, m_draft, m_targetDirectory;
     QByteArray m_hash;
     std::unique_ptr<QFile> m_lease;
     bool m_modified = false, m_pending = false;

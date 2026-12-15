@@ -44,6 +44,12 @@ Row {
         target: editor
         function onOpened() { pdfTools.mode = "copy" }
     }
+    Label {
+        visible: Qt.platform.os === "osx"
+        text: "PDF  ·  Tylko do odczytu"
+        anchors.verticalCenter: parent.verticalCenter
+        rightPadding: 12
+    }
     ActionButton {
         objectName: "pdfCopy"
         text: "Kopiuj"; hint: "Przeciągnij po tekście, aby go skopiować"
@@ -53,6 +59,7 @@ Row {
     }
     ActionButton {
         objectName: "pdfHighlight"
+        visible: Qt.platform.os !== "osx"
         text: "Podświetl"; hint: "Przeciągnij po fragmencie strony"
         enabled: editor.canAnnotate
         selected: pdfTools.mode === "highlight"
@@ -61,6 +68,7 @@ Row {
     }
     ActionButton {
         objectName: "pdfNote"
+        visible: Qt.platform.os !== "osx"
         text: "Komentarz"; hint: "Wskaż miejsce na stronie"
         enabled: editor.canAnnotate
         selected: pdfTools.mode === "note"
@@ -69,6 +77,7 @@ Row {
     }
     ActionButton {
         objectName: "pdfReplace"
+        visible: Qt.platform.os !== "osx"
         text: "Zmień tekst"
         hint: "Zamień pojedynczy fragment na bieżącej stronie"
         enabled: editor.canAnnotate
@@ -76,6 +85,7 @@ Row {
     }
     ActionButton {
         objectName: "pdfMarks"
+        visible: Qt.platform.os !== "osx"
         text: "Adnotacje  " + editor.annotations.length
         onClicked: pdfTools.openDialog("list")
     }

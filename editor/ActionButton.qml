@@ -19,9 +19,9 @@ Button {
     padding: 0
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
-    Accessible.name: hint || text
+    Accessible.name: Studio.shortcut(hint || text)
     ToolTip.visible: hovered && !!hint
-    ToolTip.text: hint
+    ToolTip.text: Studio.shortcut(hint)
     ToolTip.delay: 550
     opacity: enabled ? 1 : 0.38
     background: Rectangle {
@@ -83,7 +83,7 @@ Button {
             Text {
                 id: keyLabel
                 anchors.centerIn: parent
-                text: control.keyHint; font.pixelSize: 12
+                text: Studio.shortcut(control.keyHint); font.pixelSize: 12
                 color: Studio.muted
             }
         }

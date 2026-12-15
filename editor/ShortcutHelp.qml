@@ -25,7 +25,8 @@ Popup {
         Repeater {
             model: [
                 ["Nowy dokument", "Ctrl N"], ["Nowy arkusz", "Ctrl Shift N"],
-                ["Otwórz plik", "Ctrl O"], [help.pdf ? "Zapisz kopię" : "Zapisz", "Ctrl S"],
+                ["Otwórz plik", "Ctrl O"],
+                ...((help.pdf && Qt.platform.os === "osx") ? [] : [[help.pdf ? "Zapisz kopię" : "Zapisz", "Ctrl S"]]),
                 ...(!help.pdf ? [["Zapisz jako", "Ctrl Shift S"], ["Eksportuj PDF", "Ctrl Shift E"]] : []),
                 ["Znajdź", "Ctrl F"], [help.sheet ? "Przejdź do komórki" : "Przejdź do strony", "Ctrl G"],
                 ...(help.sheet ? [["Edytuj komórkę", "F2"], ["Autosumowanie", "Alt ="]]
@@ -37,7 +38,7 @@ Popup {
                 required property var modelData
                 Label { text: modelData[0]; color: Studio.text; Layout.fillWidth: true }
                 Label {
-                    text: modelData[1]; color: Studio.muted; font.pixelSize: 13
+                    text: Studio.shortcut(modelData[1]); color: Studio.muted; font.pixelSize: 13
                     leftPadding: 8; rightPadding: 8; topPadding: 2; bottomPadding: 2
                     background: Rectangle { radius: 5; border.color: Studio.rule; color: Studio.canvas }
                 }

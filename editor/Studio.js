@@ -20,3 +20,13 @@ function fileColor(ext) {
     if (ext === "PDF") return danger
     return ["ODS", "XLSX"].includes(ext) ? success : deep
 }
+
+// Qt maps Control to Command on macOS. Leave the actual key sequences
+// intact and format only the labels displayed to the user.
+function shortcut(text) {
+    if (Qt.platform.os !== "osx") return text
+    return text.replace(/Ctrl[+ ]Shift[+ ]/g, "⇧⌘")
+               .replace(/Ctrl[+ ]H\b/g, "⌥⌘F")
+               .replace(/Ctrl[+ ]/g, "⌘")
+               .replace(/Alt[+ ]/g, "⌥")
+}

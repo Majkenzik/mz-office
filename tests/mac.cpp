@@ -1,0 +1,157 @@
+// Compiled into the CI-only .app so the checks run with its real entitlements.
+#include "OfficePage.h"
+#include "FileStore.h"
+#include "PdfDocument.h"
+#include "PlatformPaths.h"
+
+#include <QFileOpenEvent>
+#include <QQuickWindow>
+#include <QtTest>
+#include <cerrno>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+namespace {
+bool denied(int error) { return error == EACCES || error == EPERM; }
+
+bool blockedOutsideRead(const QString &path)
+{
+    const int fd = ::open(QFile::encodeName(path), O_RDONLY);
+    if (fd < 0) return denied(errno);
+    ::close(fd);
+    return false;
+}
+
+bool blockedConnection()
+{
+    const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return denied(errno);
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_port = htons(9);
+    local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    const int status = ::connect(fd, reinterpret_cast<sockaddr *>(&local), sizeof(local));
+    const auto error = errno;
+    ::close(fd);
+    // A closed port (ECONNREFUSED) is not evidence of network isolation.
+    return status < 0 && denied(error);
+}
+}
+
+#define CHECK(...) do { if (!(__VA_ARGS__)) { \
+    qCritical() << "FAIL mac.cpp" << __LINE__ << #__VA_ARGS__; return 1; \
+} } while (false)
+#define EVENTUALLY(...) CHECK(QTest::qWaitFor([&] { return (__VA_ARGS__); }, 8000))
+
+int macSmokeTest(QQuickWindow *window)
+{
+    const auto args = QCoreApplication::arguments();
+    CHECK(args.size() == 3 && args.at(1) == "--self-test");
+    CHECK(blockedOutsideRead(args.last()));
+    CHECK(blockedConnection());
+    qInfo() << "PASS App Sandbox denied unrelated file and TCP connection";
+
+    CHECK(QGuiApplication::platformName() == "cocoa");
+    CHECK(window->property("mac").toBool());
+    CHECK(!(window->flags() & Qt::FramelessWindowHint));
+    CHECK(QTest::qWaitForWindowExposed(window, 12000));
+    auto *page = window->findChild<OfficePage *>("writer");
+    auto *panel = window->findChild<QObject *>("filePanel");
+    CHECK(page && panel);
+    QObject::connect(page, &OfficePage::problem, page, [](const QString &message) {
+        qInfo() << "Editor:" << message;
+    });
+    for (const auto size : {QSize(720, 480), QSize(1160, 850)}) {
+        window->resize(size);
+        EVENTUALLY(window->size() == size);
+        CHECK(!window->grabWindow().isNull());
+    }
+    qInfo() << "PASS Cocoa window and Qt Quick rendering at two sizes";
+
+    const QString dir = PlatformPaths::documents();
+    const QString base = "Próba " + QUuid::createUuid().toString(QUuid::Id128).left(8);
+    const QString phrase = "Zażółć gęślą jaźń – Kraków";
+    for (const QString &format : QStringList{"odt", "docx"}) {
+        CHECK(page->open(":blank"));
+        EVENTUALLY(page->caret().height() > 0);
+        page->insert(phrase);
+        EVENTUALLY(page->modified());
+        CHECK(page->saveCopy(base, format));
+        const auto name = base + "." + format;
+        const auto original = FileStore::digest(dir + name);
+        CHECK(!original.isEmpty());
+        CHECK(!page->saveCopy(base, format));
+        CHECK(FileStore::digest(dir + name) == original);
+        CHECK(page->open(name));
+        EVENTUALLY(page->caret().height() > 0);
+        page->command("SelectAll");
+        EVENTUALLY(page->selectedText().contains(phrase));
+        CHECK(!window->grabWindow().isNull());
+        qInfo() << "PASS Writer edit, no-clobber, reopen and Unicode" << format;
+    }
+
+    CHECK(page->saveCopy(base, "pdf"));
+    const QString pdf = base + ".pdf";
+    CHECK(page->open(pdf));
+    CHECK(page->pdf() && !page->canAnnotate());
+    page->findText("Kraków", false);
+    EVENTUALLY(!page->selection().isEmpty());
+    PdfDocument reader(dir + pdf);
+    const auto bounds = reader.pages();
+    CHECK(bounds.size() == 1);
+    CHECK(reader.text(0, QRectF(0, 0, 1, 1)).contains("Kraków"));
+    auto image = reader.render(0, bounds.first(), QSize(595, 842));
+    CHECK(!image.isNull());
+    int darkPixels = 0;
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x)
+            if (qGray(image.pixel(x, y)) < 200) ++darkPixels;
+    CHECK(darkPixels > 20);
+    qInfo() << "PASS PDF export, PDFKit search, text extraction and rasterization";
+
+    for (const QString &format : QStringList{"ods", "xlsx"}) {
+        CHECK(page->open(":cells"));
+        EVENTUALLY(page->formula() == "2");
+        CHECK(page->setCell("7", 0));
+        CHECK(page->saveCopy(base, format));
+        CHECK(page->open(base + "." + format));
+        CHECK(page->goTo("A3"));
+        EVENTUALLY(page->formula() == "=SUM(A1:A2)");
+        EVENTUALLY(page->selectedText().trimmed() == "10");
+        CHECK(!window->grabWindow().isNull());
+        qInfo() << "PASS Calc recalculated formula and reopen" << format;
+    }
+
+    const auto source = dir + base + ".docx";
+    const auto original = FileStore::digest(source);
+    CHECK(!original.isEmpty());
+    QFileOpenEvent first(source);
+    QCoreApplication::sendEvent(qApp, &first);
+    EVENTUALLY(!page->sheet() && page->format() == "docx" && !page->canSave());
+    EVENTUALLY(page->caret().height() > 0);
+    page->insert("Kopia ");
+    EVENTUALLY(page->modified());
+    QFileOpenEvent second(dir + pdf);
+    QCoreApplication::sendEvent(qApp, &second);
+    EVENTUALLY(panel->property("visible").toBool() && panel->property("pending") == ":import");
+    QTest::keyClick(window, Qt::Key_Escape);
+    EVENTUALLY(window->property("free").toBool());
+    CHECK(page->modified() && !page->pdf());
+
+    QTemporaryDir other;
+    CHECK(other.isValid());
+    const auto copy = other.filePath("Drugi plik.docx");
+    CHECK(page->saveSelectedCopy(copy, "docx"));
+    const auto copied = FileStore::digest(copy);
+    CHECK(!copied.isEmpty() && page->canSave());
+    CHECK(!page->saveSelectedCopy(copy, "docx"));
+    page->insert("Aktualizacja ");
+    EVENTUALLY(page->modified());
+    CHECK(page->save());
+    CHECK(!page->modified() && FileStore::digest(copy) != copied);
+    CHECK(FileStore::digest(source) == original);
+    qInfo() << "PASS simulated Finder events, dirty-document guard and separate copy";
+    return 0;
+}

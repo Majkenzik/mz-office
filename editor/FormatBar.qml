@@ -133,7 +133,7 @@ RowLayout {
                     required property string modelData
                     objectName: modelData
                     text: ["Do lewej", "Wyśrodkuj", "Do prawej", "Wyjustuj"][index]
-                          + (editor.sheet ? "" : "      Ctrl+" + ["L", "E", "R", "J"][index])
+                          + (editor.sheet ? "" : Studio.shortcut("      Ctrl+" + ["L", "E", "R", "J"][index]))
                     checkable: true
                     checked: align.current === index
                     onTriggered: editor.command(modelData)
@@ -183,8 +183,8 @@ RowLayout {
             id: sheetOptions
             y: more.height
             x: more.width - width
-            MenuItem { text: "Wypełnij w dół    Ctrl+D"; onTriggered: editor.fillRange(true) }
-            MenuItem { text: "Wypełnij w prawo    Ctrl+R"; onTriggered: editor.fillRange(false) }
+            MenuItem { text: Studio.shortcut("Wypełnij w dół    Ctrl+D"); onTriggered: editor.fillRange(true) }
+            MenuItem { text: Studio.shortcut("Wypełnij w prawo    Ctrl+R"); onTriggered: editor.fillRange(false) }
             MenuSeparator {}
             MenuItem { text: "Wstaw wiersze powyżej"; onTriggered: editor.command("InsertRowsBefore") }
             MenuItem { text: "Wstaw kolumny po lewej"; onTriggered: editor.command("InsertColumnsBefore") }

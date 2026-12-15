@@ -6,7 +6,9 @@ sw_vers
 xcodebuild -version
 root=$(mktemp -d "${RUNNER_TEMP:?}/mz-deps.XXXXXXXX")
 mounted=false
+marker=
 cleanup() {
+    if [[ -n $marker ]]; then rm -f -- "$marker"; fi
     if $mounted; then hdiutil detach "$root/volume" -quiet || return; fi
     rm -rf -- "$root"
 }
@@ -26,16 +28,24 @@ fetch() {
     exit 1
 }
 
-# Qt 6.12.1, universal Qt Base. Use the same binaries on both OS versions.
-qt=online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64
-qt=$qt/6.12.1-0-202611180803qtbase-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z
-fetch qtbase.7z e62976c77ce878b1aa04eac204a5e77eafe08cba7aae7fbf545f00b7df12978c \
-    "https://ftp.fau.de/qtproject/$qt" "https://download.qt.io/$qt"
-if command -v 7zz >/dev/null; then
-    7zz x -bso0 "-o$root/qt" "$root/qtbase.7z"
-else
-    tar -xf "$root/qtbase.7z" -C "$root/qt"
-fi
+# Pin the same universal Qt binaries for both Apple Silicon runners.
+qt=online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121
+while read -r hash name; do
+    tag=""
+    if [[ $name == qtshadertools ]]; then tag=.addons.qtshadertools; fi
+    part="$qt$tag.clang_64/6.12.1-0-202611180803$name-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z"
+    fetch "$name.7z" "$hash" "https://ftp.fau.de/qtproject/$part" "https://download.qt.io/$part"
+    if command -v 7zz >/dev/null; then
+        7zz x -y -bso0 "-o$root/qt" "$root/$name.7z" </dev/null
+    else
+        tar -xf "$root/$name.7z" -C "$root/qt" </dev/null
+    fi
+done <<'QT_MODULES'
+e62976c77ce878b1aa04eac204a5e77eafe08cba7aae7fbf545f00b7df12978c  qtbase
+08f53c1a370e2f86f9bc5f7c6b4987b385069f1573fc20555208b54040415106  qtdeclarative
+ea786535052c13deea2a54124572df363a5c29d4de0908995f13ce2130df3860  qtsvg
+d60e2e4791fdbaba2a0484c946e4ac8645caec71182252739f93b064ad1ede54  qtshadertools
+QT_MODULES
 printf '[Paths]\nPrefix=..\n' > "$root/qt/bin/qt.conf"
 
 # Tag libreoffice-26.8.3.1-macfix1. Only the public headers used by this probe.
@@ -62,3 +72,36 @@ export CMAKE_PREFIX_PATH="$root/qt" LOK_INCLUDE_DIR="$root/include"
 cat "$LO_APP/Contents/Resources/versionrc" || true
 find "$LO_APP/Contents" \( -name 'libsofficeapp*' -o -name 'libmergedlo*' -o -name '*pdfium*' \) -exec file {} \;
 ./prototype/test-macos.sh
+
+# Use a private static build for ZIP verification, with only system zlib.
+fetch archive.tar.xz d68068e74beee3a0ec0dd04aee9037d5757fcc651591a6dcf1b6d542fb15a703 \
+    https://www.libarchive.org/downloads/libarchive-3.8.5.tar.xz
+tar -xf "$root/archive.tar.xz" -C "$root"
+cmake -S "$root/libarchive-3.8.5" -B "$root/archive" -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+    -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF -DENABLE_CAT=OFF -DENABLE_UNZIP=OFF \
+    -DENABLE_LIBB2=OFF -DENABLE_LZ4=OFF -DENABLE_LZMA=OFF -DENABLE_ZSTD=OFF -DENABLE_OPENSSL=OFF \
+    -DENABLE_ICONV=OFF -DENABLE_LIBXML2=OFF -DENABLE_EXPAT=OFF -DENABLE_PCREPOSIX=OFF \
+    -DENABLE_PCRE2POSIX=OFF -DENABLE_BZip2=OFF -DENABLE_ZLIB=ON > "$root/config.log" \
+    || { tail -50 "$root/config.log"; exit 1; }
+cmake --build "$root/archive" --target archive_static --parallel 3 > "$root/compile.log" \
+    || { tail -20 "$root/compile.log"; exit 1; }
+archive="$root/archive/libarchive/libarchive.a"
+test -s "$archive"
+./packaging/macos/build.sh "$root/build" -DBUILD_TESTING=ON \
+    -DLibArchive_INCLUDE_DIR="$root/libarchive-3.8.5/libarchive" -DLibArchive_LIBRARY="$archive"
+
+# No access to the build-time Qt tree or mounted LibreOffice during the test.
+hdiutil detach "$root/volume" -quiet
+mounted=false
+mv "$root/qt" "$root/qt-disabled"
+unset CMAKE_PREFIX_PATH LO_APP LOK_INCLUDE_DIR
+marker=$(mktemp "$HOME/.mz-apptest.XXXXXXXX")
+printf 'Unrelated synthetic file\n' > "$marker"
+test -s "$marker"
+export QT_QUICK_BACKEND=software LANG=en_US.UTF-8
+python3 -I - "$root/build/MZ Office.app/Contents/MacOS/MZ Office" "$marker" <<'PY'
+import subprocess
+import sys
+subprocess.run([sys.argv[1], "--self-test", sys.argv[2]], check=True, timeout=150)
+PY
