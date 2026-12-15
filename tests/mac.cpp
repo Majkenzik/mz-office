@@ -1,9 +1,11 @@
 // Compiled into the CI-only .app so the checks run with its real entitlements.
 #include "OfficePage.h"
 #include "FileStore.h"
+#include "Publication.h"
 #include "PdfDocument.h"
 #include "PlatformPaths.h"
 
+#include <QCryptographicHash>
 #include <QFileOpenEvent>
 #include <QQuickWindow>
 #include <QtTest>
@@ -127,12 +129,17 @@ int macSmokeTest(QQuickWindow *window)
     const auto source = dir + base + ".docx";
     const auto original = FileStore::digest(source);
     CHECK(!original.isEmpty());
+    CHECK(PublicationTest::preservesConcurrentFile(source));
+    qInfo() << "PASS concurrent creation during export";
     QFileOpenEvent first(source);
     QCoreApplication::sendEvent(qApp, &first);
     EVENTUALLY(!page->sheet() && page->format() == "docx" && !page->canSave());
     EVENTUALLY(page->caret().height() > 0);
     page->insert("Kopia ");
     EVENTUALLY(page->modified());
+    const auto drafts = page->drafts();
+    CHECK(page->checkpoint());
+    CHECK(page->drafts().size() == drafts.size() + 1);
     QFileOpenEvent second(dir + pdf);
     QCoreApplication::sendEvent(qApp, &second);
     EVENTUALLY(panel->property("visible").toBool() && panel->property("pending") == ":import");
@@ -140,10 +147,17 @@ int macSmokeTest(QQuickWindow *window)
     EVENTUALLY(window->property("free").toBool());
     CHECK(page->modified() && !page->pdf());
 
+    QEvent quit(QEvent::Quit);
+    QCoreApplication::sendEvent(qApp, &quit);
+    EVENTUALLY(panel->property("visible").toBool() && panel->property("pending") == ":close");
+    CHECK(!quit.isAccepted() && page->modified() && window->isVisible());
+    QTest::keyClick(window, Qt::Key_Escape);
+    EVENTUALLY(window->property("free").toBool());
     QTemporaryDir other;
     CHECK(other.isValid());
-    const auto copy = other.filePath("Drugi plik.docx");
+    const auto copy = other.filePath("Drugi plik.DOCX");
     CHECK(page->saveSelectedCopy(copy, "docx"));
+    CHECK(page->drafts() == drafts);
     const auto copied = FileStore::digest(copy);
     CHECK(!copied.isEmpty() && page->canSave());
     CHECK(!page->saveSelectedCopy(copy, "docx"));
@@ -151,7 +165,10 @@ int macSmokeTest(QQuickWindow *window)
     EVENTUALLY(page->modified());
     CHECK(page->save());
     CHECK(!page->modified() && FileStore::digest(copy) != copied);
+    const auto backupDir = dir + ".mz-backup/" +
+        QCryptographicHash::hash(other.path().toUtf8(), QCryptographicHash::Sha256).toHex() + "/";
+    CHECK(FileStore::digest(backupDir + QFileInfo(copy).fileName()) == copied);
     CHECK(FileStore::digest(source) == original);
-    qInfo() << "PASS simulated Finder events, dirty-document guard and separate copy";
+    qInfo() << "PASS simulated Finder and Quit events, draft, copy and previous version";
     return 0;
 }

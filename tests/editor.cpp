@@ -1,5 +1,6 @@
 #include "OfficePage.h"
 #include "FileStore.h"
+#include "Publication.h"
 
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
@@ -1422,6 +1423,7 @@ private slots:
         });
         QVERIFY(!truncated.isEmpty());
         QCOMPARE(bytes("Pierwszy.odt"), original);
+        QVERIFY(PublicationTest::preservesConcurrentFile("/documents/Pierwszy.odt"));
         QVERIFY(QFile::link("/documents/Pierwszy.odt", "/documents/Skrót.odt"));
         QVERIFY(!page->saveCopy("Skrót", "odt"));
         QVERIFY(!page->open("Skrót.odt"));
