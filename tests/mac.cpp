@@ -8,6 +8,7 @@
 #include <QCryptographicHash>
 #include <QFileOpenEvent>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QtTest>
 #include <cerrno>
 #include <fcntl.h>
@@ -47,36 +48,27 @@ bool blockedConnection()
 } } while (false)
 #define EVENTUALLY(...) CHECK(QTest::qWaitFor([&] { return (__VA_ARGS__); }, 8000))
 
-int macSmokeTest(QQuickWindow *window)
+namespace {
+int layoutTest(QQuickWindow *window, OfficePage *page)
 {
-    const auto args = QCoreApplication::arguments();
-    CHECK(args.size() == 3 && args.at(1) == "--self-test");
-    CHECK(blockedOutsideRead(args.last()));
-    CHECK(blockedConnection());
-    qInfo() << "PASS App Sandbox denied unrelated file and TCP connection";
-
-    CHECK(QGuiApplication::platformName() == "cocoa");
-    CHECK(window->property("mac").toBool());
-    CHECK(!(window->flags() & Qt::FramelessWindowHint));
-    CHECK(QTest::qWaitForWindowExposed(window, 12000));
-    auto *page = window->findChild<OfficePage *>("writer");
-    auto *panel = window->findChild<QObject *>("filePanel");
-    CHECK(page && panel);
-    QObject::connect(page, &OfficePage::problem, page, [](const QString &message) {
-        qInfo() << "Editor:" << message;
-    });
-    for (const auto size : {QSize(720, 480), QSize(1160, 850)}) {
+    const auto screen = window->screen()->availableGeometry();
+    const auto wide = QSize(1160, 850).boundedTo(screen.size() - QSize(40, 80))
+        .expandedTo(QSize(980, 480));
+    qInfo() << "Desktop" << screen << "initial window" << window->frameGeometry();
+    for (const auto size : {QSize(720, 480), wide}) {
+        // Cocoa can adjust the height for the title bar and Dock. Check the
+        // actual content, layout breakpoint and position on the desktop.
         window->resize(size);
-        EVENTUALLY(window->size() == size);
-        CHECK(!window->grabWindow().isNull());
+        EVENTUALLY(window->property("wide").toBool() == (size.width() >= 980));
+        const auto image = window->grabWindow();
+        qInfo() << "Requested" << size << "client" << window->geometry()
+                << "frame" << window->frameGeometry() << "pixels" << image.size();
+        CHECK(!image.isNull() && screen.contains(window->frameGeometry().center()));
+        CHECK(window->contentItem()->width() >= 720 && window->contentItem()->height() >= 480);
     }
     qInfo() << "PASS Cocoa window and Qt Quick rendering at two sizes";
-
-    const QString dir = PlatformPaths::documents();
-    const QString base = "Próba " + QUuid::createUuid().toString(QUuid::Id128).left(8);
     auto *side = window->findChild<QQuickItem *>("studioSidebar");
-    auto *query = window->findChild<QQuickItem *>("slashQuery");
-    CHECK(side && query && page->open(":plan"));
+    CHECK(side && page->open(":plan"));
     EVENTUALLY(side->isVisible() && page->caret().height() > 0);
     CHECK(page->headings().size() == 3);
     const auto top = page->caret().top();
@@ -89,10 +81,17 @@ int macSmokeTest(QQuickWindow *window)
     EVENTUALLY(side->isVisible());
     window->resize(720, 480);
     EVENTUALLY(!side->isVisible());
-    window->resize(1160, 850);
+    window->resize(wide);
     EVENTUALLY(side->isVisible());
     qInfo() << "PASS Studio sidebar, outline, focus mode and compact layout";
 
+    return 0;
+}
+
+int commandsTest(QQuickWindow *window, OfficePage *page, const QString &base)
+{
+    auto *query = window->findChild<QQuickItem *>("slashQuery");
+    CHECK(query);
     const auto type = [window](const QString &text) {
         for (const auto ch : text) {
             QKeyEvent event(QEvent::KeyPress, ch.toUpper().unicode(), Qt::NoModifier, ch);
@@ -123,6 +122,12 @@ int macSmokeTest(QQuickWindow *window)
     EVENTUALLY(page->selectedText() == "Wtorek");
     qInfo() << "PASS Studio slash commands, heading and table content after DOCX reopen";
 
+    return 0;
+}
+
+int writerTest(QQuickWindow *window, OfficePage *page, const QString &base)
+{
+    const QString dir = PlatformPaths::documents();
     const QString phrase = "Zażółć gęślą jaźń – Kraków";
     for (const QString &format : QStringList{"odt", "docx"}) {
         CHECK(page->open(":blank"));
@@ -143,6 +148,14 @@ int macSmokeTest(QQuickWindow *window)
         qInfo() << "PASS Writer edit, no-clobber, reopen and Unicode" << format;
     }
 
+    return 0;
+}
+
+int pdfTest(OfficePage *page, const QString &base)
+{
+    const QString dir = PlatformPaths::documents();
+    CHECK(page->open(base + ".docx"));
+    EVENTUALLY(page->caret().height() > 0);
     CHECK(page->saveCopy(base, "pdf"));
     const QString pdf = base + ".pdf";
     CHECK(page->open(pdf));
@@ -162,6 +175,11 @@ int macSmokeTest(QQuickWindow *window)
     CHECK(darkPixels > 20);
     qInfo() << "PASS PDF export, PDFKit search, text extraction and rasterization";
 
+    return 0;
+}
+
+int calcTest(QQuickWindow *window, OfficePage *page, const QString &base)
+{
     for (const QString &format : QStringList{"ods", "xlsx"}) {
         CHECK(page->open(":cells"));
         EVENTUALLY(page->formula() == "2");
@@ -175,6 +193,14 @@ int macSmokeTest(QQuickWindow *window)
         qInfo() << "PASS Calc recalculated formula and reopen" << format;
     }
 
+    return 0;
+}
+
+int filesTest(QQuickWindow *window, OfficePage *page, QObject *panel, const QString &base)
+{
+    const QString dir = PlatformPaths::documents();
+    const auto pdf = base + ".pdf";
+    CHECK(page->open(":home"));
     const auto source = dir + base + ".docx";
     const auto original = FileStore::digest(source);
     CHECK(!original.isEmpty());
@@ -220,4 +246,35 @@ int macSmokeTest(QQuickWindow *window)
     CHECK(FileStore::digest(source) == original);
     qInfo() << "PASS simulated Finder and Quit events, draft, copy and previous version";
     return 0;
+}
+}
+
+int macSmokeTest(QQuickWindow *window)
+{
+    const auto args = QCoreApplication::arguments();
+    CHECK(args.size() == 3 && args.at(1) == "--self-test");
+    CHECK(blockedOutsideRead(args.last()));
+    CHECK(blockedConnection());
+    qInfo() << "PASS App Sandbox denied unrelated file and TCP connection";
+
+    CHECK(QGuiApplication::platformName() == "cocoa");
+    CHECK(window->property("mac").toBool());
+    CHECK(!(window->flags() & Qt::FramelessWindowHint));
+    CHECK(QTest::qWaitForWindowExposed(window, 12000));
+    auto *page = window->findChild<OfficePage *>("writer");
+    auto *panel = window->findChild<QObject *>("filePanel");
+    CHECK(page && panel);
+    QObject::connect(page, &OfficePage::problem, page, [](const QString &message) {
+        qInfo() << "Editor:" << message;
+    });
+    window->requestActivate();
+    const QString base = "Próba " + QUuid::createUuid().toString(QUuid::Id128).left(8);
+    int failures = layoutTest(window, page);
+    failures += commandsTest(window, page, base);
+    failures += writerTest(window, page, base);
+    failures += pdfTest(page, base);
+    failures += calcTest(window, page, base);
+    failures += filesTest(window, page, panel, base);
+    qInfo() << "Studio test groups failed:" << failures;
+    return failures ? 1 : 0;
 }

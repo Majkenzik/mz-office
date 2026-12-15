@@ -8,6 +8,7 @@
 #include "MacPicker.h"
 #include "PlatformPaths.h"
 #include <QApplication>
+#include <QScreen>
 #ifdef MZ_MAC_SMOKE_TEST
 int macSmokeTest(QQuickWindow *window);
 #endif
@@ -74,6 +75,16 @@ int runEditor(int argc, char **argv)
     const auto path = PlatformPaths::documents();
     if (!QDir().mkpath(path)) return 1;
     QVariantMap initial{{"picker", QVariant::fromValue(&picker)}, {"location", path}};
+    if (const auto *screen = app.primaryScreen()) {
+        // Keep the title bar on the visible desktop, including on small displays.
+        const auto available = screen->availableGeometry();
+        const auto size = QSize(1160, 850).boundedTo(available.size() - QSize(40, 80))
+            .expandedTo(QSize(720, 480));
+        initial.insert("width", size.width());
+        initial.insert("height", size.height());
+        initial.insert("x", available.x() + qMax(0, (available.width() - size.width()) / 2));
+        initial.insert("y", available.y() + qMax(0, (available.height() - size.height()) / 2));
+    }
 #else
     QVariantMap initial{{"initialFile", app.arguments().contains("--import") ? ":import" : ""},
                         {"location", qEnvironmentVariable("MZ_LOCATION", "documents/")}};
@@ -89,7 +100,15 @@ int runEditor(int argc, char **argv)
     if (!window) return 1;
     picker.attach(window);
 #ifdef MZ_MAC_SMOKE_TEST
-    if (app.arguments().contains("--self-test")) return macSmokeTest(window);
+    if (app.arguments().contains("--self-test")) {
+        int status = 1;
+        QTimer::singleShot(0, window, [&] {
+            status = macSmokeTest(window);
+            QCoreApplication::exit(status);
+        });
+        app.exec();
+        return status;
+    }
 #endif
 #endif
     return app.exec();

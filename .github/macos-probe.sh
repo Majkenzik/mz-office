@@ -46,6 +46,13 @@ e62976c77ce878b1aa04eac204a5e77eafe08cba7aae7fbf545f00b7df12978c  qtbase
 ea786535052c13deea2a54124572df363a5c29d4de0908995f13ce2130df3860  qtsvg
 d60e2e4791fdbaba2a0484c946e4ac8645caec71182252739f93b064ad1ede54  qtshadertools
 QT_MODULES
+# These optional database plugins reference external client libraries.
+# Exclude them from the disposable SDK before deployment, keeping SQLite.
+mkdir -p "$root/unused"
+for driver in odbc psql mimer; do
+    plugin="$root/qt/plugins/sqldrivers/libqsql$driver.dylib"
+    if [[ -f $plugin ]]; then mv "$plugin" "$root/unused/"; fi
+done
 printf '[Paths]\nPrefix=..\n' > "$root/qt/bin/qt.conf"
 
 # Tag libreoffice-26.8.3.1-macfix1. Only the public headers used by this probe.
