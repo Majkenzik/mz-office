@@ -1,0 +1,27 @@
+name: LibreOfficeKit on macOS
+on:
+  push:
+    branches: [ci/macos-libreofficekit, main]
+    paths:
+      - '.github/workflows/macos.yml'
+      - '.github/macos-probe.sh'
+      - 'prototype/**'
+      - 'tests/check_sheet.py'
+      - 'tests/ooxml.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  roundtrip:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test Writer and Calc on Apple Silicon using synthetic fixtures
+        run: ./.github/macos-probe.sh

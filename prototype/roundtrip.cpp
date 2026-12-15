@@ -91,9 +91,14 @@ int main(int argc, char** argv)
         return fail(*office, "saveAs");
     if (argc == 5) {
         rusage usage{};
+#ifdef __APPLE__
+        constexpr long rssUnitsPerMiB = 1024 * 1024; // Darwin reports bytes.
+#else
+        constexpr long rssUnitsPerMiB = 1024; // Linux reports KiB.
+#endif
         if (getrusage(RUSAGE_SELF, &usage) == 0)
             std::cout << "LOK init → saveAs: " << timer.elapsed() << " ms, peak RSS: "
-                      << usage.ru_maxrss / 1024 << " MiB\n";
+                      << usage.ru_maxrss / rssUnitsPerMiB << " MiB\n";
     }
     return 0;
 }
