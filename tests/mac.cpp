@@ -68,10 +68,13 @@ int layoutTest(QQuickWindow *window, OfficePage *page)
     }
     qInfo() << "PASS Cocoa window and Qt Quick rendering at two sizes";
     auto *side = window->findChild<QQuickItem *>("studioSidebar");
+    qInfo() << "Opening Studio example";
     CHECK(side && page->open(":plan"));
+    qInfo() << "Example opened. Waiting for sidebar and caret";
     EVENTUALLY(side->isVisible() && page->caret().height() > 0);
     CHECK(page->headings().size() == 3);
     const auto top = page->caret().top();
+    qInfo() << "Navigating to heading";
     CHECK(page->goToHeading(1));
     EVENTUALLY(page->caret().top() > top + 100);
     CHECK(!page->modified());

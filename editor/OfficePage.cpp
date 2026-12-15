@@ -4,6 +4,7 @@
 #include "PdfDocument.h"
 
 #include <QDateTime>
+#include <QLoggingCategory>
 #include <QDeadlineTimer>
 #include <QUuid>
 #include <algorithm>
@@ -29,6 +30,7 @@
 #include <QSemaphore>
 
 namespace {
+Q_LOGGING_CATEGORY(engineTrace, "mz.engine", QtWarningMsg)
 constexpr auto utf8 = "text/plain;charset=utf-8";
 constexpr qreal twipsPerPixel = 1440.0 / 96.0;
 
@@ -231,18 +233,24 @@ bool OfficePage::open(const QString &name)
         pdfFile = std::make_unique<PdfDocument>(file);
         layout = pdfFile->pages();
     } else {
-        if (!m_office && m_profile.isValid())
+        if (!m_office && m_profile.isValid()) {
+            qCDebug(engineTrace) << "Initializing LibreOfficeKit";
             m_office.reset(lok::lok_cpp_init(PlatformPaths::engine().constData(), url(m_profile.path())));
+            qCDebug(engineTrace) << "LibreOfficeKit initialization returned";
+        }
         if (!m_office) {
             emit problem("Nie udało się uruchomić LibreOfficeKit.");
             return false;
         }
+        qCDebug(engineTrace) << "Loading document";
         next.reset(m_office->documentLoad(url(file)));
         if (!next || next->getDocumentType() != (calc ? LOK_DOCTYPE_SPREADSHEET : LOK_DOCTYPE_TEXT)) {
             emit problem("Nie można otworzyć tego dokumentu. Sprawdź jego format i zabezpieczenia.");
             return false;
         }
+        qCDebug(engineTrace) << "Preparing document for rendering";
         next->initializeForRendering();
+        qCDebug(engineTrace) << "Computing page layout";
         if (calc)
             layout.append(QRectF(0, 0, 72000, 108000));
         else
