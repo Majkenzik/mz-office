@@ -1,17 +1,21 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Shapes
+import "Studio.js" as Studio
 
 Button {
     id: control
     property string glyph
+    property bool alignLeft: false
+    property string keyHint
     property string hint
     property bool primary: false
     property bool selected: false
+    property bool outlined: false
     property bool destructive: false
-    property color ink: primary ? "white" : selected ? "#08764d" : "#37413e"
+    property color ink: primary ? "white" : selected ? Studio.deep : Studio.text
     implicitWidth: Math.max(34, contentItem.implicitWidth + (text ? 22 : 0))
-    implicitHeight: 34
+    implicitHeight: primary ? 36 : 34
     padding: 0
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
@@ -21,24 +25,25 @@ Button {
     ToolTip.delay: 550
     opacity: enabled ? 1 : 0.38
     background: Rectangle {
-        radius: 7
+        radius: 8
         color: {
             if (control.primary) {
                 if (control.destructive) return control.hovered ? "#a13330" : "#ba4542"
-                return control.down ? "#075c40" : control.hovered ? "#096a49" : "#107c55"
+                return control.down ? Studio.pressed : control.hovered ? Studio.deep : Studio.accent
             }
-            return control.selected ? "#d9f2e5" : control.down ? "#dfe5e2"
-                 : control.hovered ? "#e9eeeb" : "transparent"
+            return control.selected ? Studio.tint : control.down ? Studio.hover
+                 : control.hovered ? Studio.hover : control.outlined ? "white" : "transparent"
         }
-        border.width: control.visualFocus ? 2 : 0
-        border.color: "#38ab80"
+        border.width: control.visualFocus ? 2 : control.outlined || control.primary ? 1 : 0
+        border.color: control.visualFocus ? Studio.accent : control.primary ? "#23000000" : Studio.border
     }
     contentItem: Item {
-        implicitWidth: row.implicitWidth
+        implicitWidth: row.implicitWidth + (control.keyHint ? keyCap.width + 10 : 0)
         implicitHeight: row.implicitHeight
         Row {
             id: row
-            anchors.centerIn: parent
+            anchors.verticalCenter: parent.verticalCenter
+            x: control.alignLeft ? 10 : (parent.width - parent.implicitWidth) / 2
             spacing: 7
             Shape {
                 visible: !!control.glyph
@@ -48,7 +53,7 @@ Button {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: control.ink
-                    strokeWidth: 1.65
+                    strokeWidth: 1.45
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     joinStyle: ShapePath.RoundJoin
@@ -60,10 +65,26 @@ Button {
                 text: control.text
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
-                font.pixelSize: 14
+                font.pixelSize: control.font.pixelSize
                 font.family: control.font.family
-                font.weight: Font.Medium
+                font.weight: control.primary || control.outlined ? Font.DemiBold : Font.Medium
                 color: control.ink
+            }
+        }
+
+        Rectangle {
+            id: keyCap
+            visible: !!control.keyHint
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: 9
+            width: keyLabel.implicitWidth + 9; height: 19; radius: 4
+            border.color: Studio.rule; color: "white"
+            Text {
+                id: keyLabel
+                anchors.centerIn: parent
+                text: control.keyHint; font.pixelSize: 12
+                color: Studio.muted
             }
         }
     }

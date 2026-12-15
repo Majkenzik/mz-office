@@ -2,13 +2,14 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
 Rectangle {
     id: home
     required property OfficePage editor
     signal openFile(string name)
     signal browse()
-    color: "#f6f8f6"
+    color: Studio.canvas
     property var recent: []
     property var drafts: []
     function refresh() {
@@ -33,7 +34,7 @@ Rectangle {
         background: Rectangle {
             radius: 14
             color: entry.down ? entry.tint : "#ffffff"
-            border.color: entry.hovered || entry.visualFocus ? entry.shade : "#dce4de"
+            border.color: entry.hovered || entry.visualFocus ? entry.shade : Studio.rule
             border.width: entry.visualFocus ? 2 : 1
         }
         contentItem: Column {
@@ -46,8 +47,8 @@ Rectangle {
                     Accessible.ignored: true
                 }
             }
-            Label { topPadding: 8; text: entry.heading; font.pixelSize: home.width < 880 ? 16 : 18; font.weight: Font.DemiBold; color: "#19352b" }
-            Label { text: entry.detail; font.pixelSize: 13; color: "#587164" }
+            Label { topPadding: 8; text: entry.heading; font.pixelSize: home.width < 880 ? 16 : 18; font.weight: Font.DemiBold; color: Studio.ink }
+            Label { text: entry.detail; font.pixelSize: 13; color: Studio.muted }
         }
         leftPadding: 19; topPadding: 17
     }
@@ -67,8 +68,8 @@ Rectangle {
                 Layout.fillWidth: true
                 Column {
                     spacing: 5
-                    Label { text: "Zacznij pracę"; font.pixelSize: 34; font.weight: Font.DemiBold; color: "#153528" }
-                    Label { text: "Utwórz dokument lub otwórz plik z tego komputera."; color: "#60746a"; font.pixelSize: 15 }
+                    Label { text: "Zacznij pracę"; font.pixelSize: 34; font.weight: Font.DemiBold; color: Studio.ink }
+                    Label { text: "Utwórz dokument lub otwórz plik z tego komputera."; color: Studio.muted; font.pixelSize: 15 }
                 }
                 Item { Layout.fillWidth: true }
                 ActionButton {
@@ -81,13 +82,13 @@ Rectangle {
                 spacing: 14
                 Entry {
                     objectName: "homeNew"
-                    heading: "Dokument"; detail: "ODT   ·   DOCX"; tint: "#e5efff"; shade: "#3464b4"
+                    heading: "Dokument"; detail: "ODT   ·   DOCX"; tint: Studio.tint; shade: Studio.deep
                     symbol: "M4 2H12L16 6V18H4Z M11 2V7H16 M7 10H13 M7 14H11"
                     onClicked: home.openFile(":blank")
                 }
                 Entry {
                     objectName: "homeSheet"
-                    heading: "Arkusz"; detail: "ODS   ·   XLSX"; tint: "#def5e9"; shade: "#0b7650"
+                    heading: "Arkusz"; detail: "ODS   ·   XLSX"; tint: "#def5e9"; shade: Studio.success
                     symbol: "M2 3H18V17H2Z M2 8H18 M2 12.5H18 M7 8V17 M12.5 8V17"
                     onClicked: home.openFile(":sheet")
                 }
@@ -100,9 +101,9 @@ Rectangle {
             }
             RowLayout {
                 spacing: 8
-                Label { text: "Przykłady"; color: "#62766b"; font.pixelSize: 13 }
-                ActionButton { text: "Plan na środę"; ink: "#0c7350"; onClicked: home.openFile(":plan") }
-                ActionButton { text: "Budżet pracowni"; ink: "#0c7350"; onClicked: home.openFile(":budget") }
+                Label { text: "Przykłady"; color: Studio.muted; font.pixelSize: 13 }
+                ActionButton { text: "Plan na środę"; ink: Studio.deep; onClicked: home.openFile(":plan") }
+                ActionButton { text: "Budżet pracowni"; ink: Studio.deep; onClicked: home.openFile(":budget") }
             }
             Label {
                 visible: home.drafts.length > 0
@@ -119,15 +120,15 @@ Rectangle {
             }
             RowLayout {
                 Layout.topMargin: 12
-                Label { text: "Pliki lokalne"; font.pixelSize: 21; font.weight: Font.DemiBold; color: "#16362b" }
+                Label { text: "Pliki lokalne"; font.pixelSize: 21; font.weight: Font.DemiBold; color: Studio.ink }
                 Item { Layout.fillWidth: true }
-                Label { text: "Ostatnio zmienione"; color: "#60746a"; font.pixelSize: 13 }
+                Label { text: "Ostatnio zmienione"; color: Studio.muted; font.pixelSize: 13 }
                 ActionButton { hint: "Odśwież"; glyph: "M16.5 9A7 7 0 1 0 15.5 14M16.5 4V9H11.5"; onClicked: home.refresh() }
             }
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: Math.max(100, fileList.height + 16)
-                color: "white"; border.color: "#e0e6e1"; radius: 12
+                color: "white"; border.color: Studio.rule; radius: 12
                 Column {
                     id: fileList
                     x: 8; y: 8; width: parent.width - 16
@@ -144,16 +145,16 @@ Rectangle {
                                 spacing: 16
                                 Label {
                                     text: entry.modelData.split(".").pop().toUpperCase()
-                                    color: text === "PDF" ? "#b15339" : ["ODS", "XLSX"].includes(text) ? "#0b7650" : "#3464b4"
+                                    color: text === "PDF" ? "#b15339" : ["ODS", "XLSX"].includes(text) ? Studio.success : Studio.deep
                                     font.weight: Font.DemiBold; font.pixelSize: 12; Layout.preferredWidth: 48
                                 }
                                 Label {
                                     textFormat: Text.PlainText
                                     text: entry.modelData; Layout.fillWidth: true; elide: Text.ElideMiddle
                                 }
-                                Label { text: "›"; color: "#688076"; font.pixelSize: 20 }
+                                Label { text: "›"; color: Studio.muted; font.pixelSize: 20 }
                             }
-                            background: Rectangle { radius: 7; color: entry.hovered || entry.visualFocus ? "#eff6f0" : "#ffffff" }
+                            background: Rectangle { radius: 7; color: entry.hovered || entry.visualFocus ? Studio.tint : "#ffffff" }
                         }
                     }
                 }
@@ -161,10 +162,10 @@ Rectangle {
                     visible: home.recent.length === 0
                     anchors.centerIn: parent
                     text: "Zapisane pliki pojawią się tutaj. Możesz też dodać je do katalogu roboczego."
-                    color: "#61746a"; font.pixelSize: 14
+                    color: Studio.muted; font.pixelSize: 14
                 }
             }
-            Label { text: "Katalog roboczy   ·   " + home.location; color: "#61746a"; font.pixelSize: 13
+            Label { text: "Katalog roboczy   ·   " + home.location; color: Studio.muted; font.pixelSize: 13
                 Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText }
         }
     }

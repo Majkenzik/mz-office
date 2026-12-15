@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <memory>
 #include <QStringList>
+#include <QVariantList>
 #include <functional>
 
 // All public names refer to direct children of the sandbox's document directory.
@@ -11,6 +12,7 @@ namespace FileStore {
 using Export = std::function<bool(const QString &path)>;
 
 QStringList files();
+QVariantList headings(const QString &path, const QString &format);
 QStringList drafts();
 QString source(const QString &name);
 QString outputName(QString base, const QString &format);

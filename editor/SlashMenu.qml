@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
 Popup {
     id: box
@@ -97,8 +98,8 @@ Popup {
         required property bool hot
         implicitWidth: 30; implicitHeight: 30
         y: 2; radius: 5
-        color: hot ? "#d9f2e5" : "transparent"
-        Label { anchors.centerIn: parent; text: parent.sign; color: "#10764f"; font.pixelSize: 19 }
+        color: hot ? Studio.tint : "transparent"
+        Label { anchors.centerIn: parent; text: parent.sign; color: Studio.deep; font.pixelSize: 19 }
     }
     component Dimension: SpinBox {
         id: field
@@ -113,14 +114,14 @@ Popup {
         onValueModified: gridPointer.preview = false
         background: Rectangle {
             radius: 6
-            color: "#f5f8f6"
-            border.color: field.activeFocus ? "#14805b" : "#dae4df"
+            color: Studio.canvas
+            border.color: field.activeFocus ? Studio.accent : Studio.border
         }
         contentItem: Text {
             text: gridPointer.preview ? field.previewValue : field.value
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
-            color: "#19382a"
+            color: Studio.ink
             font.weight: Font.DemiBold
         }
         up.indicator: Step {
@@ -148,8 +149,8 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     onClosed: editor.forceActiveFocus()
     background: Rectangle {
-        color: "white"; border.color: "#cfdad4"; radius: 11
-        Rectangle { z: -1; y: 4; width: parent.width; height: parent.height; radius: 12; color: "#0f163928" }
+        color: "white"; border.color: Studio.border; radius: 11
+        Rectangle { z: -1; y: 4; width: parent.width; height: parent.height; radius: 12; color: "#0f101828" }
     }
     Overlay.modal: Item {}
     contentItem: Item {
@@ -165,8 +166,8 @@ Popup {
                 placeholderText: "Wpisz polecenie…"
                 Accessible.name: "Wyszukaj polecenie"
                 leftPadding: 28
-                Label { x: 11; anchors.verticalCenter: parent.verticalCenter; text: "/"; color: "#127552"; font.bold: true }
-                background: Rectangle { radius: 6; color: "#f0f5f2" }
+                Label { x: 11; anchors.verticalCenter: parent.verticalCenter; text: "/"; color: Studio.deep; font.bold: true }
+                background: Rectangle { radius: 6; color: Studio.tint }
                 onTextEdited: {
                     results.currentIndex = 0
                     if (box.literal && (!box.filtered.length || text.startsWith(" "))) box.writeLiteral()
@@ -198,16 +199,16 @@ Popup {
                     width: ListView.view.width; height: 39
                     enabled: !box.badSize
                     Accessible.name: actionTitle.text
-                    background: Rectangle { radius: 6; color: parent.highlighted || parent.hovered ? "#e9f4ec" : "transparent" }
+                    background: Rectangle { radius: 6; color: parent.highlighted || parent.hovered ? Studio.tint : "transparent" }
                     highlighted: ListView.isCurrentItem
                     contentItem: Row {
                         spacing: 6
-                        Label { width: 30; text: modelData[0]; font.weight: Font.DemiBold; color: "#137150"; horizontalAlignment: Text.AlignHCenter }
+                        Label { width: 30; text: modelData[0]; font.weight: Font.DemiBold; color: Studio.deep; horizontalAlignment: Text.AlignHCenter }
                         Label {
                             id: actionTitle
                             text: modelData[1] + (box.sized ? "  ·  " + Number(box.sizeQuery[1])
                                     + " × " + Number(box.sizeQuery[2]) : "")
-                            color: box.badSize ? "#a13330" : "#263c32"
+                            color: box.badSize ? "#a13330" : Studio.ink
                         }
                     }
                     onClicked: box.choose(index)
@@ -219,7 +220,7 @@ Popup {
                       : box.sizeQuery || (box.filtered.length === 1 && box.filtered[0][3] === "table")
                       ? "Wiersze × kolumny   ·   np. /tab 4x3"
                       : "↑ ↓  wybierz      Enter  wstaw      Esc  " + (box.literal ? "wpisz tekst" : "wróć")
-                color: box.badSize ? "#a13330" : "#64746a"; font.pixelSize: 12; leftPadding: 5
+                color: box.badSize ? "#a13330" : Studio.muted; font.pixelSize: 12; leftPadding: 5
             }
         }
         ColumnLayout {
@@ -232,7 +233,7 @@ Popup {
                     objectName: "tableSize"
                     text: grid.rowCount + " × " + grid.colCount
                     font.weight: Font.DemiBold
-                    color: "#10764f"
+                    color: Studio.deep
                     Accessible.name: "Wiersze i kolumny  " + text
                 }
             }
@@ -258,8 +259,8 @@ Popup {
                         width: Math.round((column + 1) * grid.dx) - x - 2
                         height: grid.dy - 3
                         radius: 3
-                        border.color: selected ? "#30956f" : "#cddbd3"
-                        color: selected ? "#c8edda" : "#f7faf8"
+                        border.color: selected ? Studio.accent : Studio.border
+                        color: selected ? Studio.highlight : Studio.canvas
                     }
                 }
                 MouseArea {
@@ -278,7 +279,7 @@ Popup {
             RowLayout {
                 spacing: 12
                 ColumnLayout {
-                    Label { text: "Wiersze"; font.pixelSize: 13; color: "#52665a" }
+                    Label { text: "Wiersze"; font.pixelSize: 13; color: Studio.text }
                     Dimension {
                         id: rows
                         objectName: "tableRows"
@@ -289,7 +290,7 @@ Popup {
                     }
                 }
                 ColumnLayout {
-                    Label { text: "Kolumny"; font.pixelSize: 13; color: "#52665a" }
+                    Label { text: "Kolumny"; font.pixelSize: 13; color: Studio.text }
                     Dimension {
                         id: cols
                         objectName: "tableColumns"

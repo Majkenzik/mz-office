@@ -113,7 +113,7 @@ class EditorTest : public QObject
         for (int y = area.top(); y <= area.bottom(); ++y) {
             for (int x = area.left(); x <= area.right(); ++x) {
                 const auto color = frame.pixelColor(x, y);
-                if (color.green() > color.red() + 15)
+                if (color.blue() > color.red() + 12 && color.blue() > color.green() + 20)
                     ++highlight;
                 if (color.lightness() < 100)
                     ++ink;
@@ -177,10 +177,16 @@ private slots:
         auto *minimize = byName(root, "minimizeWindow");
         auto *close = byName(root, "closeWindow");
         QVERIFY(title && save && minimize && close);
-        for (int width : {720, 820, 841, 880, 900, 1040, 1160}) {
+        for (int width : {720, 810, 820, 841, 880, 900, 923, 979, 980, 1040, 1132, 1160}) {
             window->resize(width, 600);
             QTRY_COMPARE(outline->width(), qreal(width));
             QVERIFY(!window->grabWindow().isNull());
+            auto *insert = byName(root, "commands");
+            auto *undo = byName(root, "Undo");
+            auto *view = byName(root, "documentView");
+            QVERIFY(insert && undo && view);
+            QVERIFY2(insert->mapToScene({insert->width(), 0}).x() <= width, qPrintable(QString::number(width)));
+            QVERIFY(undo->mapToScene({0, 0}).x() >= view->mapToScene({0, 0}).x());
             QVERIFY(title->width() >= 48);
             QVERIFY(space->width() >= 50);
             QVERIFY(save->mapToScene({save->width(), 0}).x() < minimize->mapToScene({0, 0}).x());
@@ -217,6 +223,134 @@ private slots:
         QTRY_VERIFY(!panel->property("visible").toBool());
         QTRY_VERIFY(!page->ready());
         QVERIFY(byName(root, "closeWindow"));
+        QVERIFY(page->open(":plan"));
+    }
+
+    void outlineLimits()
+    {
+        QTemporaryFile file;
+        QVERIFY(file.open());
+        const QByteArray start = R"(<body xmlns:t="urn:oasis:names:tc:opendocument:xmlns:text:1.0">)";
+        const QByteArray heading = R"(<t:h t:outline-level="2">Zażółć<t:s t:c="2"/><t:span>gęślą</t:span></t:h>)";
+        auto read = [&](const QByteArray &contents) {
+            if (!file.resize(0) || !file.seek(0) || file.write(contents) != contents.size() || !file.flush())
+                return QVariantList{};
+            return FileStore::headings(file.fileName(), "fodt");
+        };
+        auto headings = read(start + "<t:p>Treść</t:p>" + heading.repeated(510) + "</body>");
+        QCOMPARE(headings.size(), 500);
+        QCOMPARE(headings.first().toMap()["title"].toString(), "Zażółć  gęślą");
+        QCOMPARE(headings.first().toMap()["level"].toInt(), 2);
+        QVERIFY(read(start + heading).isEmpty());
+        QVERIFY(read("<!DOCTYPE body>" + start + heading + "</body>").isEmpty());
+        QVERIFY(read(start + heading + QByteArray(8 * 1024 * 1024, ' ') + "</body>").isEmpty());
+    }
+
+    void studio()
+    {
+        auto *root = window->contentItem();
+        auto *panel = window->findChild<QObject *>("filePanel");
+        auto *help = window->findChild<QObject *>("shortcutHelp");
+        auto *view = byName(root, "documentView");
+        QVERIFY(panel && help && view);
+        QVERIFY(page->open(":plan"));
+        QCOMPARE(page->headings().size(), 3);
+        QVERIFY(!page->goToHeading(3));
+        QVERIFY(!page->goToHeading(-1));
+        QTRY_VERIFY(page->caret().height() > 0);
+        const auto top = page->caret().top();
+        QTRY_VERIFY(byName(root, "outlineEntry2"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("outlineEntry2");
+        QTRY_VERIFY(page->caret().top() > top + 150);
+        const auto middle = page->caret().top();
+        click("outlineEntry3");
+        QTRY_VERIFY(page->caret().top() > middle + 80);
+        QVERIFY(!page->modified());
+        click("outlineToggle");
+        QTRY_VERIFY(!byName(root, "outlineEntry2"));
+        click("outlineToggle");
+        QTRY_VERIFY(byName(root, "outlineEntry2"));
+
+        click("sidebarSearch");
+        QTRY_VERIFY(byName(root, "findQuery") && byName(root, "findQuery")->hasActiveFocus());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(page->hasActiveFocus());
+        click("keyboardHelp");
+        QTRY_VERIFY(help->property("visible").toBool());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(page->hasActiveFocus());
+        const auto full = window->size();
+        click("toggleSidebar");
+        QTRY_COMPARE(view->width(), qreal(full.width()));
+        QTest::keyClick(window, Qt::Key_Backslash, Qt::ControlModifier);
+        QTRY_COMPARE(view->width(), qreal(full.width() - 232));
+        click("focusMode");
+        QTRY_VERIFY(!byName(root, "studioSidebar") && !byName(root, "formatBar"));
+        QTRY_COMPARE(view->width(), qreal(full.width()));
+        QTest::keyClick(window, Qt::Key_F, Qt::ControlModifier);
+        QTRY_VERIFY(byName(root, "findQuery") && byName(root, "findQuery")->hasActiveFocus());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(page->hasActiveFocus());
+        QTest::keyClick(window, Qt::Key_F8);
+        QTRY_VERIFY(byName(root, "studioSidebar") && byName(root, "formatBar"));
+        window->resize(720, 480);
+        QTRY_VERIFY(!byName(root, "studioSidebar"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("toggleSidebar");
+        QTRY_VERIFY(byName(root, "studioSidebar"));
+        QTRY_COMPARE(view->width(), 720.);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!byName(root, "studioSidebar"));
+        window->resize(full);
+        QTRY_VERIFY(byName(root, "studioSidebar"));
+        QVERIFY(!page->modified());
+
+        QVERIFY(page->saveCopy("Sekcje", "odt"));
+        QVERIFY(page->open("Sekcje.odt"));
+        QCOMPARE(page->headings().size(), 3);
+        QVERIFY(page->saveCopy("Sekcje", "docx"));
+        QVERIFY(page->open("Sekcje.docx"));
+        QCOMPARE(page->headings().size(), 3);
+        QTRY_VERIFY(page->caret().height() > 0);
+        QVERIFY(page->goToHeading(1));
+        QTRY_VERIFY(qAbs(page->caret().top() - middle) < 70);
+        QVERIFY(!page->modified());
+        type("Nowy ");
+        QVERIFY(page->checkpoint());
+        QCOMPARE(page->headings().at(1).toMap()["title"].toString(), "Nowy Harmonogram");
+        QTRY_VERIFY(byName(root, "recentFile0"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("recentFile0");
+        QTRY_VERIFY(panel->property("visible").toBool());
+        QCOMPARE(panel->property("mode").toString(), "discard");
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(page->hasActiveFocus());
+        QCOMPARE(page->fileName(), "Sekcje.docx");
+        QVERIFY(page->modified());
+        click("recentFile0");
+        QTRY_VERIFY(panel->property("visible").toBool());
+        const auto pending = panel->property("pending").toString();
+        QVERIFY(!pending.isEmpty() && pending != page->fileName());
+        QVERIFY(!window->grabWindow().isNull());
+        click("discardChanges");
+        QTRY_COMPARE(page->fileName(), pending);
+        QVERIFY(!page->modified());
+
+        QVERIFY(page->open(":cells"));
+        QVERIFY(page->headings().isEmpty());
+        QTRY_VERIFY(byName(root, "outlineEntry1"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("outlineEntry1");
+        QTRY_COMPARE(page->currentSheet(), 1);
+        QVERIFY(page->open(":blank"));
+        QTRY_VERIFY(page->caret().height() > 0);
+        QVERIFY(!window->grabWindow().isNull());
+        click("alignment");
+        QTRY_VERIFY(byName(root, "CenterPara"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("CenterPara");
+        QTRY_VERIFY(page->tools().value("CenterPara").toBool());
         QVERIFY(page->open(":plan"));
     }
 
@@ -323,6 +457,7 @@ private slots:
         click("new");
         QTRY_VERIFY(page->caret().height() > 0);
         page->setZoom(1.5);
+        QTRY_VERIFY(page->viewport().contains(page->caret().center()));
         const auto start = page->caret().center();
         type("Pierwszy tekst");
         QTRY_VERIFY(page->caret().left() > start.x() + 120);
@@ -392,11 +527,13 @@ private slots:
         QTest::qWait(50);
         QCOMPARE(renders.count(), 0);
 
+        auto *view = byName(window->contentItem(), "documentView");
+        QVERIFY(view);
         click("fitWidth");
-        QTRY_VERIFY(qAbs(page->width() - window->width() + 48) < 1);
+        QTRY_VERIFY(qAbs(page->width() - view->width() + 48) < 1);
         const auto initialSize = window->size();
         window->resize(780, 650);
-        QTRY_VERIFY(qAbs(page->width() - window->width() + 48) < 1);
+        QTRY_VERIFY(qAbs(page->width() - view->width() + 48) < 1);
         QTest::keyClick(window, Qt::Key_0, Qt::ControlModifier);
         QTRY_COMPARE(page->zoom(), 1.0);
         window->resize(initialSize);
@@ -542,6 +679,10 @@ private slots:
         }
         QVERIFY(page->open("Orientacja.pdf"));
         QCOMPARE(page->pageCount(), 3);
+        QTRY_VERIFY(byName(window->contentItem(), "outlineEntry1"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("outlineEntry1");
+        QTRY_COMPARE(page->pageNumber(), 2);
         QVERIFY(page->paper(1).left() > page->paper(2).left());
         QCOMPARE(page->paper(1).width(), page->paper(3).width());
         page->findText("Trzecia", false);
@@ -1092,11 +1233,31 @@ private slots:
             if (qEnvironmentVariableIsSet("MZ_GALLERY"))
                 QVERIFY(view.save("/documents/" + name + ".png"));
         };
+        // Populate the local file list through the same export and open paths
+        // as a user. The gallery never reads the real workspace.
+        QVERIFY(page->open(":plan"));
+        QVERIFY(page->saveCopy("Plan na środę", "pdf"));
+        QVERIFY(page->open(":budget"));
+        QVERIFY(page->saveCopy("Budżet pracowni", "ods"));
+        QVERIFY(page->open(":plan"));
+        QVERIFY(page->saveCopy("Plan na środę", "odt"));
+        QVERIFY(page->open("Plan na środę.odt"));
+        QTRY_VERIFY(page->caret().height() > 0);
+        QTRY_VERIFY(byName(window->contentItem(), "outlineEntry1"));
+        QVERIFY(!window->grabWindow().isNull());
+        click("outlineEntry1");
+        QTRY_VERIFY(page->caret().top() > 120);
+        page->findText("zimowego katalogu", false);
+        QTRY_COMPARE(page->selectedText(), "zimowego katalogu");
+        QTRY_VERIFY(visibleSelection());
+        if (qEnvironmentVariableIsSet("MZ_GALLERY")) {
+            QTRY_VERIFY(page->tools().contains("WordCount"));
+            QTRY_COMPARE(page->tools().value("FontHeight").toString(), "12");
+            QTRY_COMPARE(page->tools().value("CharFontName").toString(), "Adwaita Sans");
+        }
+        capture("writer");
         QVERIFY(page->open(":plan"));
         QTRY_VERIFY(page->caret().height() > 0);
-        if (qEnvironmentVariableIsSet("MZ_GALLERY"))
-            QTRY_VERIFY(page->tools().contains("WordCount"));
-        capture("writer");
         const auto start = page->caret().x();
         QTest::keyClick(window, Qt::Key_End);
         QTRY_VERIFY(page->caret().x() > start + 120);
@@ -1105,8 +1266,7 @@ private slots:
         capture("commands");
         QTest::keyClick(window, Qt::Key_Backspace);
         QTRY_VERIFY(page->hasActiveFocus());
-        QVERIFY(page->saveCopy("Plan na środę", "pdf"));
-        QVERIFY(page->open(":budget"));
+        QVERIFY(page->open("Budżet pracowni.ods"));
         QTRY_VERIFY(page->caret().height() > 0);
         QVERIFY(page->goTo("E10"));
         QTRY_COMPARE(page->address(), "E10");
@@ -1289,5 +1449,10 @@ private slots:
     }
 };
 
-QTEST_MAIN(EditorTest)
+int runEditor(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    EditorTest test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "editor.moc"

@@ -38,7 +38,7 @@ signals:
     void finished(const QString &result);
 };
 
-int main(int argc, char **argv)
+int runEditor(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
     app.setApplicationName("MZ Office");

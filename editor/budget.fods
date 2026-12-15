@@ -17,44 +17,44 @@
   <style:style style:name="row" style:family="table-row"><style:table-row-properties style:row-height="0.82cm" style:use-optimal-row-height="false"/></style:style>
   <number:number-style style:name="cur" number:language="pl" number:country="PL"><number:number number:decimal-places="2" number:min-decimal-places="2" number:grouping="true"/><number:text> zł</number:text></number:number-style>
   <style:style style:name="head" style:family="table-cell">
-    <style:table-cell-properties fo:background-color="#106747" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:table-cell-properties fo:background-color="#6941c6" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="left"/>
     <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#ffffff"/>
   </style:style>
   <style:style style:name="headn" style:family="table-cell" style:data-style-name="cur">
-    <style:table-cell-properties fo:background-color="#106747" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:table-cell-properties fo:background-color="#6941c6" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="right"/>
     <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#ffffff"/>
   </style:style>
   <style:style style:name="normal" style:family="table-cell">
     <style:table-cell-properties fo:background-color="#ffffff" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="left"/>
-    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#252b37"/>
   </style:style>
   <style:style style:name="normaln" style:family="table-cell" style:data-style-name="cur">
     <style:table-cell-properties fo:background-color="#ffffff" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="right"/>
-    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#252b37"/>
   </style:style>
   <style:style style:name="light" style:family="table-cell">
-    <style:table-cell-properties fo:background-color="#f5f9f6" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:table-cell-properties fo:background-color="#f8f9fb" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="left"/>
-    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#252b37"/>
   </style:style>
   <style:style style:name="lightn" style:family="table-cell" style:data-style-name="cur">
-    <style:table-cell-properties fo:background-color="#f5f9f6" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:table-cell-properties fo:background-color="#f8f9fb" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="right"/>
-    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#243b34"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="normal" fo:color="#252b37"/>
   </style:style>
   <style:style style:name="total" style:family="table-cell">
-    <style:table-cell-properties fo:background-color="#dbf3e5" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:table-cell-properties fo:background-color="#ece5ff" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="left"/>
-    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#0f553e"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#53389e"/>
   </style:style>
   <style:style style:name="totaln" style:family="table-cell" style:data-style-name="cur">
-    <style:table-cell-properties fo:background-color="#dbf3e5" fo:padding="0.10cm" style:vertical-align="middle"/>
+    <style:table-cell-properties fo:background-color="#ece5ff" fo:padding="0.10cm" style:vertical-align="middle"/>
     <style:paragraph-properties fo:text-align="right"/>
-    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#0f553e"/>
+    <style:text-properties fo:font-size="11pt" fo:font-weight="bold" fo:color="#53389e"/>
   </style:style>
 </office:automatic-styles>
 <office:body>

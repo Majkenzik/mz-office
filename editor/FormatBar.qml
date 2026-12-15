@@ -2,45 +2,51 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
-Row {
+RowLayout {
     id: tools
+    objectName: "formatBar"
+    width: Math.min(available - 28, 1210)
+    required property bool showSearch
     required property OfficePage editor
     required property real available
     signal showMenu(bool table)
     signal requestSum()
     signal find()
     signal renameSheet()
-    spacing: available < 970 ? 2 : 5
+    spacing: available < 870 ? 1 : 3
 
     component Tool: ActionButton {
+        Layout.preferredWidth: 32
         required property string actionName
         objectName: actionName
         selected: tools.editor.tools[actionName] === true && !["Undo","Redo"].includes(actionName)
         onClicked: tools.editor.command(actionName)
     }
     component Divider: Rectangle {
-        width: 1; height: 18; color: "#dce2df"
-        anchors.verticalCenter: parent.verticalCenter
+        implicitWidth: 1; implicitHeight: 20; color: Studio.border
+        Layout.leftMargin: tools.available < 870 ? 2 : 5
+        Layout.rightMargin: tools.available < 870 ? 2 : 5
     }
     component Choice: ComboBox {
         id: choice
         leftPadding: 9; rightPadding: 22
         contentItem: Text {
-            text: choice.displayText; font: choice.font; color: "#263f34"
+            text: choice.displayText; font: choice.font; color: Studio.ink
             elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
         }
         indicator: Label {
             x: choice.width - 18; y: (choice.height - height) / 2 - 2
-            font.pixelSize: 13; text: "⌄"; color: "#476457"
+            font.pixelSize: 13; text: "⌄"; color: Studio.text
         }
-        height: 32
+        Layout.preferredHeight: 32
         focusPolicy: Qt.ClickFocus
-        font.pixelSize: 13
+        font.pixelSize: 14; font.weight: Font.Medium
         background: Rectangle {
             radius: 6
-            color: parent.hovered ? "#edf2ee" : "white"
-            border.color: parent.visualFocus ? "#23845f" : "#dce3df"
+            color: parent.hovered ? Studio.hover : "white"
+            border.color: parent.visualFocus ? Studio.accent : "transparent"
         }
     }
 
@@ -48,19 +54,19 @@ Row {
     Tool { actionName: "Redo"; hint: "Ponów  ·  Ctrl+Shift+Z"; enabled: editor.tools.Redo === true; glyph: "M13 4L17 8L13 12 M17 8H8A4 4 0 0 0 8 16H11" }
     Divider {}
     Choice {
-        visible: !editor.sheet && tools.available >= 840
+        visible: !editor.sheet
         objectName: "paraStyle"
-        width: 127
+        Layout.preferredWidth: 113
         Accessible.name: "Styl akapitu"
-        model: ["Zwykły tekst", "Tytuł", "Nagłówek 1", "Nagłówek 2", "Nagłówek 3"]
+        model: ["Tekst", "Tytuł", "Nagłówek 1", "Nagłówek 2", "Nagłówek 3"]
         readonly property var styles: ["Standard", "Title", "Heading 1", "Heading 2", "Heading 3"]
         displayText: model[styles.indexOf(editor.tools.StyleApply)] || "Styl akapitu"
         onActivated: editor.apply("style", styles[currentIndex])
     }
     Choice {
         objectName: "fontFace"
-        visible: tools.available >= (editor.sheet ? 870 : 1010)
-        width: 144
+        visible: tools.available >= (editor.sheet ? 760 : (tools.showSearch ? 923 : 900))
+        Layout.preferredWidth: 130
         Accessible.name: "Krój pisma"
         model: ["Adwaita Sans", "Liberation Serif", "Liberation Sans", "Liberation Mono", "Noto Sans", "Noto Serif", "DejaVu Sans", "DejaVu Serif"]
         displayText: editor.tools.CharFontName || "Czcionka"
@@ -68,7 +74,7 @@ Row {
     }
     Choice {
         objectName: "fontSize"
-        width: 62
+        Layout.preferredWidth: 56
         Accessible.name: "Rozmiar w punktach"
         model: ["8","9","10","11","12","14","16","18","20","24","28","32","36","48","60","72"]
         displayText: editor.tools.FontHeight || "–"
@@ -87,7 +93,7 @@ Row {
             id: colors
             y: paint.height + 5
             padding: 10
-            background: Rectangle { radius: 9; color: "white"; border.color: "#d2ddd6" }
+            background: Rectangle { radius: 9; color: "white"; border.color: Studio.border }
             contentItem: Grid {
                 columns: 4; spacing: 5
                 Repeater {
@@ -96,7 +102,7 @@ Row {
                         required property string modelData
                         implicitHeight: 28; implicitWidth: 28
                         Accessible.name: modelData
-                        background: Rectangle { color: parent.modelData; radius: 14; border.color: parent.hovered ? "#233426" : "#dce6e1" }
+                        background: Rectangle { color: parent.modelData; radius: 14; border.color: parent.hovered ? Studio.ink : Studio.rule }
                         onClicked: { colors.close(); editor.apply("color", modelData) }
                     }
                 }
@@ -104,10 +110,37 @@ Row {
         }
     }
     Divider {}
-    Tool { actionName: editor.sheet ? "AlignLeft" : "LeftPara"; hint: "Wyrównaj do lewej" + (editor.sheet ? "" : "  ·  Ctrl+L"); glyph: "M3 4H17 M3 8H12 M3 12H17 M3 16H10" }
-    Tool { actionName: editor.sheet ? "AlignHorizontalCenter" : "CenterPara"; hint: "Wyśrodkuj" + (editor.sheet ? "" : "  ·  Ctrl+E"); glyph: "M3 4H17 M6 8H14 M3 12H17 M6 16H14" }
-    Tool { actionName: editor.sheet ? "AlignRight" : "RightPara"; hint: "Wyrównaj do prawej" + (editor.sheet ? "" : "  ·  Ctrl+R"); glyph: "M3 4H17 M8 8H17 M3 12H17 M10 16H17" }
-    Tool { visible: !editor.sheet; actionName: "JustifyPara"; hint: "Wyjustuj  ·  Ctrl+J"; glyph: "M3 4H17 M3 8H17 M3 12H17 M3 16H17" }
+    ActionButton {
+        id: align
+        objectName: "alignment"
+        readonly property var actions: editor.sheet ? ["AlignLeft", "AlignHorizontalCenter", "AlignRight"]
+                                                    : ["LeftPara", "CenterPara", "RightPara", "JustifyPara"]
+        readonly property int current: Math.max(0, actions.findIndex(name => editor.tools[name] === true))
+        hint: "Wyrównanie tekstu"
+        text: "⌄"
+        glyph: ["M3 4H17 M3 8H12 M3 12H17 M3 16H10", "M3 4H17 M6 8H14 M3 12H17 M6 16H14",
+                "M3 4H17 M8 8H17 M3 12H17 M10 16H17", "M3 4H17 M3 8H17 M3 12H17 M3 16H17"][current]
+        Layout.preferredWidth: 46
+        onClicked: alignmentMenu.open()
+        Menu {
+            id: alignmentMenu
+            y: align.height + 4
+            width: 220
+            Repeater {
+                model: align.actions
+                MenuItem {
+                    required property int index
+                    required property string modelData
+                    objectName: modelData
+                    text: ["Do lewej", "Wyśrodkuj", "Do prawej", "Wyjustuj"][index]
+                          + (editor.sheet ? "" : "      Ctrl+" + ["L", "E", "R", "J"][index])
+                    checkable: true
+                    checked: align.current === index
+                    onTriggered: editor.command(modelData)
+                }
+            }
+        }
+    }
     Divider {}
     Tool { visible: !editor.sheet; actionName: "DefaultBullet"; hint: "Lista punktowana"; glyph: "M3 5H3.5 M3 10H3.5 M3 15H3.5 M7.5 5H17 M7.5 10H17 M7.5 15H17" }
     Tool { visible: !editor.sheet; actionName: "DefaultNumbering"; hint: "Lista numerowana"; glyph: "M2 4H3V7 M2 12Q4 10 4 12L2 15H4 M8 5H17 M8 10H17 M8 15H17" }
@@ -119,11 +152,15 @@ Row {
         glyph: "M2 3H18V17H2Z M2 8H18 M2 12.5H18 M7 3V17 M12.5 3V17"
         onClicked: tools.showMenu(!editor.tools.InTable)
     }
+    Item { Layout.fillWidth: true }
     ActionButton {
         visible: !editor.sheet
         objectName: "commands"
+        outlined: true
+        text: tools.available >= 810 ? "Wstaw" : ""
+        keyHint: tools.available >= 810 ? "/" : ""
         hint: "Polecenia  ·  /"
-        glyph: "M7 17L13 3"
+        glyph: "M4 10H16 M10 4V16"
         onClicked: tools.showMenu(false)
     }
     Tool { visible: editor.sheet; actionName: "NumberFormatPercent"; hint: "Format procentowy"; text: "%" }
@@ -161,8 +198,8 @@ Row {
             MenuItem { text: "Zmień nazwę karty…"; onTriggered: tools.renameSheet() }
         }
     }
-    Divider {}
     ActionButton {
+        visible: tools.showSearch
         objectName: "find"
         glyph: "M14.4 8.6A5.8 5.8 0 1 1 2.8 8.6A5.8 5.8 0 1 1 14.4 8.6 M12.7 12.7L17 17"
         hint: "Znajdź w dokumencie  ·  Ctrl+F"

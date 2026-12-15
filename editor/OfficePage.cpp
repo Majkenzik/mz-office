@@ -166,6 +166,8 @@ bool OfficePage::open(const QString &name)
         discardDraft();
         closeDocument();
         m_title.clear();
+        m_headings.clear();
+        emit headingsChanged();
         m_format.clear();
         m_file.clear();
         m_modified = false;
@@ -271,6 +273,8 @@ bool OfficePage::open(const QString &name)
         : sample ? "Bez tytułu" : draft ? info.completeBaseName().section(" • ", 0, 0) : info.completeBaseName();
     m_format = sample ? (calc ? "ods" : "odt") : suffix;
     m_tools.clear();
+    m_headings = FileStore::headings(file, suffix);
+    emit headingsChanged();
     m_modified = draft;
     m_pending = false;
     m_draft = draft ? name.mid(7) : "";
@@ -300,6 +304,15 @@ bool OfficePage::open(const QString &name)
     emit tabsChanged();
     emit annotationsChanged();
     forceActiveFocus();
+    return true;
+}
+
+bool OfficePage::goToHeading(int index)
+{
+    if (!m_doc || sheet() || index < 0 || index >= m_headings.size() || !finishInput())
+        return false;
+    const auto title = m_headings.at(index).toMap().value("title").toString();
+    dispatch("JumpToMark", {{"Bookmark", QJsonObject{{"type", "string"}, {"value", title + "|outline"}}}}, false);
     return true;
 }
 
@@ -343,11 +356,16 @@ bool OfficePage::syncSheet(FormulaState expected)
     return false;
 }
 
-bool OfficePage::writeFile(const QString &path, const QString &format)
+bool OfficePage::writeFile(const QString &path, const QString &format, QVariantList &outline)
 {
     if (pdf())
         return format == "pdf" && m_pdf->save(path);
-    return m_doc && m_doc->saveAs(url(path), format.toLatin1());
+    if (!m_doc || !m_doc->saveAs(url(path), format.toLatin1()))
+        return false;
+    // Inspect the private staged copy. Only publish its outline once the
+    // storage transaction succeeds, never on a failed or conflicting save.
+    outline = FileStore::headings(path, format);
+    return true;
 }
 
 bool OfficePage::saveCopy(const QString &name, const QString &format)
@@ -372,14 +390,19 @@ bool OfficePage::publish(const QString &name, const QString &format, bool overwr
         return false;
     if (!finishInput())
         return false;
+    QVariantList outline;
     const auto error = FileStore::publish(name, overwrite ? m_hash : QByteArray(),
-        [this, format](const QString &path) { return writeFile(path, format); });
+        [&](const QString &path) { return writeFile(path, format, outline); });
     if (!error.isEmpty()) {
         emit problem(error);
         return false;
     }
     if (format != "pdf" || pdf()) {
         discardDraft();
+        if (m_headings != outline) {
+            m_headings = outline;
+            emit headingsChanged();
+        }
         m_file = name;
         m_hash = FileStore::digest("/documents/" + name);
         m_format = format;
@@ -406,13 +429,18 @@ bool OfficePage::checkpoint()
         emit problem("Nie można zablokować szkicu. Zapisz dokument ręcznie.");
         return false;
     }
+    QVariantList outline;
     const auto error = FileStore::checkpoint(m_draft,
-        [this](const QString &path) { return writeFile(path, m_format); });
+        [&](const QString &path) { return writeFile(path, m_format, outline); });
     if (!error.isEmpty()) {
         emit problem("Błąd kopii awaryjnej. Zapisz dokument ręcznie.");
         return false;
     }
     m_pending = false;
+    if (m_headings != outline) {
+        m_headings = outline;
+        emit headingsChanged();
+    }
     emit checkpointSaved();
     return true;
 }

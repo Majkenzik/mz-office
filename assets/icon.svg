@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
  <defs>
-  <linearGradient id="forest" x1="0" x2="0.8" y1="0" y2="1">
-   <stop stop-color="#148663"/><stop offset="1" stop-color="#07583f"/>
+  <linearGradient id="studio" x1="0" x2="0.8" y1="0" y2="1">
+   <stop stop-color="#9E77ED"/><stop offset="1" stop-color="#6941c6"/>
   </linearGradient>
  </defs>
- <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#forest)"/>
+ <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#studio)"/>
  <path d="M13 46V18l19 11 19-11v28l-8 5V31l-11 7-11-7v20z" fill="#fff"/>
- <path d="m22 14 10-6 10 6-10 6z" fill="#adf1b8"/>
- <path d="M32 29v9l11-7 8-13z" fill="#c6f4d0"/>
+ <path d="m22 14 10-6 10 6-10 6z" fill="#e9d7fe"/>
+ <path d="M32 29v9l11-7 8-13z" fill="#e9d7fe"/>
 </svg>

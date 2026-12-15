@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import MzOffice
+import "Studio.js" as Studio
 
 Row {
     id: bar
@@ -94,7 +95,7 @@ Row {
         background: Rectangle {
             radius: 7
             color: "white"
-            border.color: bar.missing ? "#b9584b" : query.activeFocus ? "#107c55" : "#c1ccc7"
+            border.color: bar.missing ? "#b9584b" : query.activeFocus ? Studio.accent : Studio.border
         }
         Label {
             visible: bar.missing
@@ -154,7 +155,7 @@ Row {
         width: bar.compact ? 114 : 175; height: 34; selectByMouse: true
         placeholderText: "Zamień na…"
         Accessible.name: placeholderText
-        background: Rectangle { radius: 7; color: "white"; border.color: substitute.activeFocus ? "#107c55" : "#c1ccc7" }
+        background: Rectangle { radius: 7; color: "white"; border.color: substitute.activeFocus ? Studio.accent : Studio.border }
         Keys.onEscapePressed: bar.dismiss()
         onAccepted: if (query.text.length) bar.replaceOne()
     }

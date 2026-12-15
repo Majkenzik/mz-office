@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
 Rectangle {
     id: bar
@@ -46,15 +47,15 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: editor.address
             selectByMouse: true
-            color: "#135f47"; font.weight: Font.DemiBold
-            background: Rectangle { radius: 5; color: "#f0f6f2"; border.color: address.activeFocus ? "#138360" : "transparent" }
+            color: Studio.deep; font.weight: Font.DemiBold
+            background: Rectangle { radius: 5; color: Studio.tint; border.color: address.activeFocus ? Studio.accent : "transparent" }
             onAccepted: {
                 if (!editor.goTo(text)) { text = editor.address; selectAll() }
             }
             onActiveFocusChanged: if (!activeFocus) text = editor.address
             Keys.onEscapePressed: editor.forceActiveFocus()
         }
-        Label { text: "ƒx"; font.italic: true; color: "#6d8278"; leftPadding: 6; rightPadding: 4 }
+        Label { text: "ƒx"; font.italic: true; color: Studio.subtle; leftPadding: 6; rightPadding: 4 }
         TextField {
             id: formula
             objectName: "formula"
@@ -65,7 +66,7 @@ Rectangle {
             property bool editing: false
             property bool edited: false
             onTextEdited: edited = true
-            background: Rectangle { radius: 5; color: "white"; border.color: formula.activeFocus ? "#138360" : "transparent" }
+            background: Rectangle { radius: 5; color: "white"; border.color: formula.activeFocus ? Studio.accent : "transparent" }
             onActiveFocusChanged: {
                 if (activeFocus) { editing = true; edited = false }
                 else if (editing) {
@@ -98,5 +99,5 @@ Rectangle {
             onClicked: bar.complete(0)
         }
     }
-    Rectangle { width: parent.width; height: 1; color: "#dce4df"; anchors.bottom: parent.bottom }
+    Rectangle { width: parent.width; height: 1; color: Studio.rule; anchors.bottom: parent.bottom }
 }

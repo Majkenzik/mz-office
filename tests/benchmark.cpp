@@ -48,7 +48,7 @@ bool hasInk(QQuickWindow *window, const QRectF &caret)
 }
 }
 
-int main(int argc, char **argv)
+int runEditor(int argc, char **argv)
 {
     QElapsedTimer startup;
     startup.start();
@@ -142,4 +142,5 @@ int main(int argc, char **argv)
         if (i == 1 || i == 5 || i == 10 || i == 50 || i == 100)
             sample(qPrintable(QString("Reopen %1").arg(i)));
     }
+    return 0;
 }

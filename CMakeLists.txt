@@ -14,8 +14,8 @@ find_path(LOK_INCLUDE_DIR LibreOfficeKit/LibreOfficeKit.hxx
 
 qt_add_executable(pdf-edit editor/PdfEdit.cpp)
 target_link_libraries(pdf-edit PRIVATE Qt6::Core)
-add_library(office_engine OBJECT editor/OfficePage.cpp editor/OfficePage.h
-    editor/FileStore.cpp editor/PdfDocument.cpp editor/Sheet.cpp editor/PageView.cpp)
+add_library(office_engine OBJECT editor/EngineMain.cpp editor/OfficePage.cpp editor/OfficePage.h
+    editor/FileStore.cpp editor/Outline.cpp editor/PdfDocument.cpp editor/Sheet.cpp editor/PageView.cpp)
 add_dependencies(office_engine pdf-edit)
 target_compile_features(office_engine PUBLIC cxx_std_17)
 target_compile_options(office_engine PRIVATE -Wall -Wextra)
@@ -23,7 +23,8 @@ target_include_directories(office_engine PUBLIC editor)
 target_include_directories(office_engine SYSTEM PRIVATE "${LOK_INCLUDE_DIR}")
 target_link_libraries(office_engine PUBLIC Qt6::Quick Qt6::QuickControls2 PkgConfig::POPPLER LibArchive::LibArchive ${CMAKE_DL_LIBS})
 qt_add_resources(office_engine assets PREFIX "/" FILES
-    editor/Main.qml editor/WindowFrame.qml editor/SlashMenu.qml editor/Home.qml editor/CellBar.qml editor/SheetName.qml
+    editor/StudioSidebar.qml editor/ShortcutHelp.qml
+    editor/Main.qml editor/Studio.js editor/WindowFrame.qml editor/SlashMenu.qml editor/Home.qml editor/CellBar.qml editor/SheetName.qml
     editor/SheetHeaders.qml editor/FormatBar.qml editor/PdfTools.qml editor/FindBar.qml editor/ActionButton.qml editor/plan.fodt editor/blank.fodt
     editor/blank.fods editor/budget.fods prototype/sample.fods assets/icon.svg)
 

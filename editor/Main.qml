@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
 ApplicationWindow {
     id: win
@@ -12,14 +13,14 @@ ApplicationWindow {
     minimumHeight: 480
     flags: Qt.Window | Qt.FramelessWindowHint
     color: "transparent"
-    background: Rectangle { radius: frame.corner; color: "#eff2f0" }
+    background: Rectangle { radius: frame.corner; color: Studio.canvas }
     title: page.ready ? (page.modified ? "• " : "") + page.title + " — MZ Office" : "MZ Office"
     font.family: "Adwaita Sans"
     font.pixelSize: 14
-    palette.highlight: "#147a56"
+    palette.highlight: Studio.accent
     palette.highlightedText: "white"
-    palette.text: "#19352b"
-    palette.windowText: "#19352b"
+    palette.text: Studio.ink
+    palette.windowText: Studio.ink
     property bool allowClose: false
     property string message
     property string lastSave
@@ -46,7 +47,37 @@ ApplicationWindow {
         picker.choose(pdfOnly, image)
     }
     property string location: "documents/"
-    readonly property bool free: !picking && !panel.visible && !slash.visible && !pdfTools.dialogOpen && !sheetName.visible
+    readonly property bool free: !picking && !panel.visible && !slash.visible && !pdfTools.dialogOpen && !sheetName.visible && !help.visible && !moreMenu.visible
+
+    readonly property bool wide: width >= 980
+    property bool sidebarWanted: true
+    property bool peek: false
+    property bool focusMode: false
+    readonly property int sideWidth: page.ready && wide && sidebarWanted && !focusMode ? sidebar.width : 0
+    onWideChanged: peek = false
+    function toggleSidebar() {
+        if (wide) sidebarWanted = !sidebarWanted
+        else peek = !peek
+    }
+    function toggleFocus() {
+        if (!cellBar.complete(0)) return
+        peek = false
+        focusMode = !focusMode
+        page.forceActiveFocus()
+    }
+    function showFind(replace = false) {
+        if (!cellBar.complete(0)) return
+        peek = false
+        findBar.show(replace)
+    }
+    Shortcut { sequence: "Ctrl+\\"; enabled: win.free && page.ready && !win.focusMode; onActivated: win.toggleSidebar() }
+    Shortcut { sequence: "F8"; enabled: win.free && page.ready; onActivated: win.toggleFocus() }
+    Shortcut { sequence: "F1"; enabled: win.free && page.ready; onActivated: { win.peek = false; help.open() } }
+    Shortcut {
+        sequence: "Esc"
+        enabled: win.free && page.ready && (win.focusMode || win.peek) && page.activeFocus
+        onActivated: { win.peek = false; win.focusMode = false }
+    }
 
     function setZoom(value) {
         manualZoom = Math.min(2, Math.max(0.5, Math.round(value * 100) / 100))
@@ -60,6 +91,7 @@ ApplicationWindow {
         }
     }
     function requestOpen(name) {
+        peek = false
         if (!cellBar.complete(0)) return
         if (page.modified) {
             panel.pending = name
@@ -122,7 +154,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+S"; enabled: win.free && page.ready; onActivated: win.saveDialog(false) }
     Shortcut { sequence: "Ctrl+Shift+E"; enabled: win.free && page.ready && !page.pdf; onActivated: win.saveDialog(true) }
     Shortcut { sequence: "Ctrl+W"; enabled: win.free && page.ready; onActivated: win.requestOpen(":home") }
-    Shortcut { sequences: [StandardKey.Find]; enabled: win.free && page.ready; onActivated: findBar.show() }
+    Shortcut { sequences: [StandardKey.Find]; enabled: win.free && page.ready; onActivated: win.showFind() }
     Shortcut {
         sequence: "Ctrl+G"; enabled: win.free && page.ready
         onActivated: {
@@ -130,14 +162,14 @@ ApplicationWindow {
             else pageField.selectNumber()
         }
     }
-    Shortcut { sequence: "Ctrl+H"; enabled: win.free && page.ready && !page.sheet && !page.pdf; onActivated: findBar.show(true) }
+    Shortcut { sequence: "Ctrl+H"; enabled: win.free && page.ready && !page.sheet && !page.pdf; onActivated: win.showFind(true) }
     Shortcut { sequence: "Ctrl+/"; enabled: win.free && page.ready && !page.sheet && !page.pdf; onActivated: slash.show(false, false) }
     Shortcut { sequence: "Ctrl+0"; enabled: win.free; onActivated: win.setZoom(1) }
     Shortcut { sequence: "Ctrl++"; enabled: win.free; onActivated: win.setZoom(page.zoom + 0.1) }
     Shortcut { sequence: "Ctrl+-"; enabled: win.free; onActivated: win.setZoom(page.zoom - 0.1) }
 
     component Rule: Rectangle {
-        height: 1; width: parent.width; color: "#dfe4e1"
+        height: 1; width: parent.width; color: Studio.rule
     }
     header: WindowFrame {
         id: frame
@@ -145,8 +177,8 @@ ApplicationWindow {
         RowLayout {
             enabled: !win.picking
             clip: true
-            anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: frame.controlsWidth + 16
-            spacing: win.width >= 880 ? 9 : 6
+            anchors.fill: parent; anchors.leftMargin: 19; anchors.rightMargin: frame.controlsWidth + 18
+            spacing: 7
             AbstractButton {
                 objectName: "home"
                 implicitWidth: 34; implicitHeight: 34
@@ -156,67 +188,102 @@ ApplicationWindow {
                 contentItem: Image { source: "qrc:/assets/icon.svg"; sourceSize.width: 96; sourceSize.height: 96 }
                 onClicked: if (page.ready) win.requestOpen(":home")
             }
-            Label { visible: !page.ready || win.width >= 1040; text: "MZ Office"; font.pixelSize: 16; font.weight: Font.DemiBold; color: "#1d3329" }
-            Label { visible: page.ready && win.width >= 1040; text: "/"; color: "#a9b5ad"; font.pixelSize: 17; leftPadding: 5; rightPadding: 5 }
+            Label {
+                visible: !page.ready || win.wide
+                text: "MZ Office"; font.pixelSize: 19; font.weight: Font.DemiBold; font.letterSpacing: -0.5
+                color: Studio.ink
+            }
+            Item { visible: sideWidth > 0; Layout.preferredWidth: 26 }
+            ActionButton {
+                objectName: "toggleSidebar"
+                visible: page.ready && !win.focusMode
+                glyph: "M4 3H16Q18 3 18 5V15Q18 17 16 17H4Q2 17 2 15V5Q2 3 4 3 M8 3V17"
+                hint: (sidebar.visible ? "Ukryj panel" : "Pokaż panel") + "  ·  Ctrl+\\"
+                ink: Studio.muted
+                onClicked: win.toggleSidebar()
+            }
+            Rectangle {
+                visible: page.ready
+                Layout.leftMargin: 4; Layout.fillHeight: true; width: 1
+                color: Studio.rule
+            }
+            ActionButton {
+                visible: page.ready
+                text: win.width >= 850 ? "Dokumenty" : ""
+                objectName: "open"
+                glyph: "M2 15V5Q2 3 4 3H8L10.5 5.5H16Q18 5.5 18 7.5V15Q18 17 16 17H4Q2 17 2 15 M2 8H18"
+                hint: "Otwórz dokument  ·  Ctrl+O"
+                onClicked: panel.show("open")
+            }
+            Label { visible: page.ready; text: "›"; color: Studio.subtle; font.pixelSize: 18; rightPadding: 5 }
             Label {
                 visible: page.ready
                 objectName: "documentTitle"
                 text: page.title; textFormat: Text.PlainText
-                elide: Text.ElideMiddle; color: "#264538"; font.weight: Font.Medium
+                elide: Text.ElideMiddle; color: Studio.ink; font.weight: Font.DemiBold
                 Layout.fillWidth: true
                 Layout.minimumWidth: Math.min(implicitWidth, 56)
                 Layout.maximumWidth: Math.min(Math.ceil(implicitWidth) + 1, win.width * 0.24)
+                ToolTip.visible: titleHover.hovered
+                ToolTip.text: page.title + "." + page.format
+                HoverHandler { id: titleHover }
             }
-            Rectangle {
-                visible: page.ready && win.width > 840
-                color: page.pdf ? "#faeae4" : page.sheet ? "#e4f2e7" : "#eaf0fb"; radius: 5; width: 46; height: 21
-                Label {
-                    anchors.centerIn: parent; text: page.format.toUpperCase(); font.weight: Font.DemiBold
-                    font.pixelSize: 11; color: page.pdf ? "#a5482e" : page.sheet ? "#146748" : "#34599c"
-                }
-            }
-            Rectangle { visible: page.modified; width: 7; height: 7; radius: 4; color: "#168057" }
+            Rectangle { visible: page.modified; width: 7; height: 7; radius: 4; color: Studio.accent }
             Item { objectName: "titleSpace"; Layout.fillWidth: true; Layout.minimumWidth: 52; Layout.fillHeight: true }
             Label {
                 visible: !page.ready
-                text: "Praca offline"; font.pixelSize: 13; color: "#31654f"
+                text: "Praca offline"; font.pixelSize: 13; color: Studio.muted
                 leftPadding: 15
-                Rectangle { width: 7; height: 7; radius: 4; color: "#168057"; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle { width: 7; height: 7; radius: 4; color: Studio.success; anchors.verticalCenter: parent.verticalCenter }
             }
             ActionButton {
-                visible: page.ready && win.width >= 600
-                text: win.width >= 900 ? "Nowy" : ""
+                visible: page.ready && win.focusMode
+                objectName: "exitFocus"
+                text: win.wide ? "Wróć" : ""
+                hint: "Wyjdź z trybu skupienia  ·  F8"
+                glyph: "M3 7H7V3 M13 3V7H17 M17 13H13V17 M7 17V13H3"
+                onClicked: win.toggleFocus()
+            }
+            ActionButton {
+                visible: page.ready && !win.focusMode
                 objectName: "new"
                 glyph: "M10 4V16 M4 10H16"
                 hint: page.sheet ? "Nowy arkusz  ·  Ctrl+Shift+N" : "Nowy dokument  ·  Ctrl+N"
                 onClicked: win.requestOpen(page.sheet ? ":sheet" : ":blank")
             }
             ActionButton {
-                visible: page.ready && win.width >= 600
-                text: win.width >= 900 ? "Otwórz" : ""
-                objectName: "open"
-                glyph: "M2 15V5Q2 3.5 3.5 3.5H7L9 6H15Q16.5 6 16.5 7.5V9 M2 15L4.5 9H18L15.5 16H3Q2 16 2 15"
-                hint: "Otwórz dokument  ·  Ctrl+O"
-                onClicked: panel.show("open")
-            }
-            ActionButton {
-                visible: page.ready && !page.pdf && win.width >= 600
-                objectName: "exportPdf"
-                text: win.width >= 820 ? "PDF" : ""
-                glyph: "M10 3V13M6 9L10 13L14 9 M3 13V17H17V13"
-                hint: "Eksportuj PDF  ·  Ctrl+Shift+E"
-                onClicked: win.saveDialog(true)
-            }
-            ActionButton {
-                visible: page.canSave && !page.pdf && win.width >= 600
-                objectName: "saveCopy"
-                hint: "Zapisz jako  ·  Ctrl+Shift+S"
-                glyph: "M8 3H17V13H14 M3 7H12V17H3Z"
-                onClicked: win.saveDialog(false)
+                id: more
+                visible: page.ready
+                objectName: "fileActions"
+                glyph: "M4 10h.2 M10 10h.2 M16 10h.2"
+                hint: "Więcej opcji"
+                onClicked: moreMenu.open()
+                Menu {
+                    id: moreMenu
+                    x: more.width - width; y: more.height + 4
+                    width: 288
+                    MenuItem { text: "Nowy dokument      Ctrl+N"; onTriggered: win.requestOpen(":blank") }
+                    MenuItem { text: "Nowy arkusz      Ctrl+Shift+N"; onTriggered: win.requestOpen(":sheet") }
+                    MenuSeparator {}
+                    MenuItem {
+                        objectName: "saveCopy"; text: "Zapisz jako…      Ctrl+Shift+S"
+                        enabled: !page.pdf || page.canAnnotate
+                        onTriggered: win.saveDialog(false)
+                    }
+                    MenuItem {
+                        objectName: "exportPdf"; text: "Eksportuj PDF…      Ctrl+Shift+E"
+                        enabled: !page.pdf; onTriggered: win.saveDialog(true)
+                    }
+                    MenuSeparator {}
+                    MenuItem { text: "Znajdź      Ctrl+F"; onTriggered: win.showFind() }
+                    MenuItem { text: (win.focusMode ? "Wyjdź z trybu skupienia" : "Tryb skupienia") + "      F8"; onTriggered: win.toggleFocus() }
+                    MenuItem { text: "Skróty klawiszowe      F1"; onTriggered: help.open() }
+                    MenuItem { text: "Zamknij dokument      Ctrl+W"; onTriggered: win.requestOpen(":home") }
+                }
             }
             ActionButton {
                 visible: page.ready
-                text: win.width < 600 ? "" : page.pdf ? "Zapisz kopię" : "Zapisz"
+                text: page.pdf ? "Zapisz kopię" : "Zapisz"
                 objectName: "save"
                 primary: true
                 enabled: !page.pdf || page.canAnnotate
@@ -241,185 +308,220 @@ ApplicationWindow {
     SlashMenu { id: slash; editor: page; hasPicker: !!win.picker; onPicture: win.choose(false, true) }
     SheetName { id: sheetName; editor: page }
 
+    ShortcutHelp {
+        id: help
+        sheet: page.sheet; pdf: page.pdf
+        onClosed: if (page.ready) page.forceActiveFocus()
+    }
     Rectangle {
-        id: bar
-        visible: page.ready
-        width: parent.width; height: 48; color: "#fafbfa"
-        Rule { anchors.bottom: parent.bottom }
-        FindBar {
-            id: findBar; objectName: "findBar"
-            anchors.centerIn: parent
-            writer: page
-            onResultMessage: value => {
-                feedback.text = value + "  ·  Ctrl+Z, aby cofnąć"
-                feedbackTime.restart()
-            }
-        }
-        FormatBar {
-            anchors.centerIn: parent
-            visible: !page.pdf && !findBar.visible
-            editor: page; available: win.width
-            onShowMenu: table => slash.show(false, table)
-            onRequestSum: {
-                if (cellBar.complete(0)) page.autoSum()
-            }
-            onFind: findBar.show()
-            onRenameSheet: sheetName.show()
-        }
-        PdfTools {
-            id: pdfTools
-            editor: page; anchors.centerIn: parent
-            visible: page.pdf && !findBar.visible
-            onFind: findBar.show()
-        }
+        z: 2; anchors.fill: parent
+        color: "#36101828"
+        visible: win.peek && !win.wide && page.ready && !win.focusMode
+        MouseArea { anchors.fill: parent; onClicked: win.peek = false }
     }
-    CellBar {
-        id: cellBar
-        editor: page; visible: page.sheet
-        y: bar.height; width: parent.width; height: visible ? 40 : 0
-    }
-    SheetHeaders {
-        id: headers
-        y: cellBar.y + cellBar.height; width: parent.width; height: parent.height - y
-        visible: page.sheet
-        editor: page; viewport: view
+    StudioSidebar {
+        id: sidebar
+        z: 3
+        height: parent.height
+        editor: page
+        visible: win.sideWidth > 0 || (page.ready && !win.focusMode && win.peek)
+        onOpenFile: name => win.requestOpen(name)
+        onBrowse: panel.show("open")
+        onSearch: win.showFind()
+        onFocusMode: win.toggleFocus()
+        onShortcuts: { win.peek = false; help.open() }
+        onSheet: index => { if (cellBar.complete(0)) page.setSheet(index) }
+        onNavigated: win.peek = false
     }
 
-    Flickable {
-        id: view
-        objectName: "documentView"
-        visible: page.ready
-        x: page.sheet ? headers.gutter : 0
-        y: headers.y + (page.sheet ? headers.headerHeight : 0)
-        width: parent.width - x; height: parent.height - y
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        acceptedButtons: Qt.NoButton
-        contentWidth: Math.max(width, page.width + (page.sheet ? 0 : 48))
-        contentHeight: Math.max(height, page.height + (page.sheet ? 0 : 48))
-        ScrollBar.vertical: ScrollBar {}
-        ScrollBar.horizontal: ScrollBar {}
-        OfficePage {
-            id: page
-            objectName: "writer"
-            zoom: !page.sheet && win.fitWidth && paperWidth > 0 ? (view.width - 48) / paperWidth : win.manualZoom
-            viewport: Qt.rect(view.contentX - x, view.contentY - y, view.width, view.height)
-            x: Math.round((view.contentWidth - width) / 2)
-            y: sheet ? 0 : 24
-            focus: true
-            Repeater {
-                model: page.visibleHighlights
-                Rectangle {
-                    required property rect modelData
-                    x: modelData.x
-                    y: modelData.y
-                    width: modelData.width
-                    height: modelData.height
-                    color: "#41169e6d"
+    Item {
+        id: workspace
+        x: win.sideWidth
+        width: parent.width - x
+        height: parent.height
+        Rectangle {
+            id: bar
+            objectName: "formatStrip"
+            visible: page.ready
+            width: parent.width; height: win.focusMode && !findBar.visible ? 0 : 52; color: "white"
+            Rule { anchors.bottom: parent.bottom; visible: bar.height > 0 }
+            FindBar {
+                id: findBar; objectName: "findBar"
+                anchors.centerIn: parent
+                writer: page
+                onResultMessage: value => {
+                    feedback.text = value + "  ·  Ctrl+Z, aby cofnąć"
+                    feedbackTime.restart()
                 }
             }
-            Rectangle {
-                visible: page.caretVisible && !page.pdf
-                x: page.caret.x
-                y: page.caret.y
-                width: page.caret.width
-                height: page.caret.height
-                color: page.sheet ? "#09117954" : "#11734f"
-                border.width: page.sheet ? 2 : 0
-                border.color: "#078051"
-            }
-            MouseArea {
-                id: pdfSurface
-                objectName: "pdfSurface"
-                anchors.fill: parent
-                visible: page.pdf
-                property point start
-                property point end
-                cursorShape: pdfTools.mode === "copy" ? Qt.IBeamCursor : Qt.CrossCursor
-                onPressed: mouse => {
-                    start = Qt.point(mouse.x, mouse.y)
-                    mouse.accepted = page.onPaper(start)
-                    if (!mouse.accepted) return
-                    end = start
-                    page.forceActiveFocus()
+            FormatBar {
+                anchors.centerIn: parent
+                visible: !win.focusMode && !page.pdf && !findBar.visible
+                editor: page; available: bar.width; showSearch: !win.sideWidth
+                onShowMenu: table => slash.show(false, table)
+                onRequestSum: {
+                    if (cellBar.complete(0)) page.autoSum()
                 }
-                onPositionChanged: mouse => end = Qt.point(mouse.x, mouse.y)
-                onReleased: mouse => {
-                    end = Qt.point(mouse.x, mouse.y)
-                    const box = Qt.rect(dragRect.x, dragRect.y, dragRect.width, dragRect.height)
-                    if (pdfTools.mode === "note") {
-                        pdfTools.notePoint = start
-                        pdfTools.openDialog("note")
-                    } else if (box.width > 2 && box.height > 2) {
-                        if (pdfTools.mode === "copy") page.copyPdf(box)
-                        else page.annotate(box, "", true)
+                onFind: findBar.show()
+                onRenameSheet: sheetName.show()
+            }
+            PdfTools {
+                id: pdfTools
+                editor: page; anchors.centerIn: parent
+                visible: !win.focusMode && page.pdf && !findBar.visible
+                onFind: findBar.show()
+            }
+        }
+        CellBar {
+            id: cellBar
+            editor: page; visible: page.sheet
+            y: bar.height; width: parent.width; height: visible ? 40 : 0
+        }
+        SheetHeaders {
+            id: headers
+            y: cellBar.y + cellBar.height; width: parent.width; height: parent.height - y
+            visible: page.sheet
+            editor: page; viewport: view
+        }
+
+        Flickable {
+            id: view
+            objectName: "documentView"
+            visible: page.ready
+            x: page.sheet ? headers.gutter : 0
+            y: headers.y + (page.sheet ? headers.headerHeight : 0)
+            width: parent.width - x; height: parent.height - y
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            acceptedButtons: Qt.NoButton
+            contentWidth: Math.max(width, page.width + (page.sheet ? 0 : 48))
+            contentHeight: Math.max(height, page.height + (page.sheet ? 0 : 48))
+            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.horizontal: ScrollBar {}
+            OfficePage {
+                id: page
+                objectName: "writer"
+                zoom: !page.sheet && win.fitWidth && paperWidth > 0 ? (view.width - 48) / paperWidth : win.manualZoom
+                viewport: Qt.rect(view.contentX - x, view.contentY - y, view.width, view.height)
+                x: Math.round((view.contentWidth - width) / 2)
+                y: sheet ? 0 : 24
+                focus: true
+                Repeater {
+                    model: page.visibleHighlights
+                    Rectangle {
+                        required property rect modelData
+                        x: modelData.x
+                        y: modelData.y
+                        width: modelData.width
+                        height: modelData.height
+                        color: "#497f56d9"
                     }
                 }
                 Rectangle {
-                    id: dragRect
-                    visible: pdfSurface.pressed && pdfTools.mode !== "note"
-                    x: Math.min(pdfSurface.start.x, pdfSurface.end.x); y: Math.min(pdfSurface.start.y, pdfSurface.end.y)
-                    width: Math.abs(pdfSurface.start.x - pdfSurface.end.x); height: Math.abs(pdfSurface.start.y - pdfSurface.end.y)
-                    color: pdfTools.mode === "copy" ? "#55347ec0" : "#99ffdd44"
+                    visible: page.caretVisible && !page.pdf
+                    x: page.caret.x
+                    y: page.caret.y
+                    width: page.caret.width
+                    height: page.caret.height
+                    color: page.sheet ? "#107f56d9" : Studio.deep
+                    border.width: page.sheet ? 2 : 0
+                    border.color: Studio.accent
                 }
-            }
-            onProblem: text => win.notifyError(text)
-            onFileChanged: {
-                win.message = ""
-                messageTimer.stop()
-                feedbackTime.stop()
-            }
-            onSaved: name => { win.lastSave = "Zapisano  ·  " + name; win.protectedDraft = false }
-            onCheckpointSaved: win.protectedDraft = true
-            onModifiedChanged: win.protectedDraft = false
-            onCopied: win.lastSave = "Skopiowano tekst"
-            onSlashRequested: slash.show(true, false)
-            onOpened: {
-                win.fitWidth = !page.sheet && win.width < 850
-                win.manualZoom = page.sheet ? 1.15 : 1
-                view.contentX = 0
-                view.contentY = 0
-                win.lastSave = ""
-                win.protectedDraft = false
-            }
-            onScrollTo: (left, top) => {
-                view.cancelFlick()
-                view.contentX = Math.max(0, Math.min(view.contentWidth - view.width, x + left))
-                view.contentY = Math.max(0, Math.min(view.contentHeight - view.height, y + top))
-            }
-            onRevealCaret: {
-                if (caret.height <= 0 || (!activeFocus && !findBar.visible)) return
-                const left = x + caret.x
-                const top = y + caret.y
-                if (top < view.contentY)
-                    view.contentY = Math.max(0, top - 24)
-                if (top + caret.height > view.contentY + view.height)
-                    view.contentY = Math.min(view.contentHeight - view.height, top + caret.height - view.height + 24)
-                if (left < view.contentX)
-                    view.contentX = Math.max(0, left - 24)
-                const right = left + Math.min(caret.width, view.width - 48)
-                if (right > view.contentX + view.width)
-                    view.contentX = Math.min(view.contentWidth - view.width, right - view.width + 24)
+                MouseArea {
+                    id: pdfSurface
+                    objectName: "pdfSurface"
+                    anchors.fill: parent
+                    visible: page.pdf
+                    property point start
+                    property point end
+                    cursorShape: pdfTools.mode === "copy" ? Qt.IBeamCursor : Qt.CrossCursor
+                    onPressed: mouse => {
+                        start = Qt.point(mouse.x, mouse.y)
+                        mouse.accepted = page.onPaper(start)
+                        if (!mouse.accepted) return
+                        end = start
+                        page.forceActiveFocus()
+                    }
+                    onPositionChanged: mouse => end = Qt.point(mouse.x, mouse.y)
+                    onReleased: mouse => {
+                        end = Qt.point(mouse.x, mouse.y)
+                        const box = Qt.rect(dragRect.x, dragRect.y, dragRect.width, dragRect.height)
+                        if (pdfTools.mode === "note") {
+                            pdfTools.notePoint = start
+                            pdfTools.openDialog("note")
+                        } else if (box.width > 2 && box.height > 2) {
+                            if (pdfTools.mode === "copy") page.copyPdf(box)
+                            else page.annotate(box, "", true)
+                        }
+                    }
+                    Rectangle {
+                        id: dragRect
+                        visible: pdfSurface.pressed && pdfTools.mode !== "note"
+                        x: Math.min(pdfSurface.start.x, pdfSurface.end.x); y: Math.min(pdfSurface.start.y, pdfSurface.end.y)
+                        width: Math.abs(pdfSurface.start.x - pdfSurface.end.x); height: Math.abs(pdfSurface.start.y - pdfSurface.end.y)
+                        color: pdfTools.mode === "copy" ? "#55347ec0" : "#99ffdd44"
+                    }
+                }
+                onProblem: text => win.notifyError(text)
+                onFileChanged: {
+                    if (!page.ready) win.focusMode = false
+                    win.message = ""
+                    messageTimer.stop()
+                    feedbackTime.stop()
+                }
+                onSaved: name => { win.lastSave = "Zapisano  ·  " + name; win.protectedDraft = false }
+                onCheckpointSaved: win.protectedDraft = true
+                onModifiedChanged: win.protectedDraft = false
+                onCopied: win.lastSave = "Skopiowano tekst"
+                onSlashRequested: slash.show(true, false)
+                onOpened: {
+                    win.fitWidth = !page.sheet && view.width < 850
+                    win.manualZoom = page.sheet ? 1.15 : 1
+                    view.contentX = 0
+                    view.contentY = 0
+                    win.lastSave = ""
+                    win.protectedDraft = false
+                }
+                onScrollTo: (left, top) => {
+                    view.cancelFlick()
+                    view.contentX = Math.max(0, Math.min(view.contentWidth - view.width, x + left))
+                    view.contentY = Math.max(0, Math.min(view.contentHeight - view.height, y + top))
+                }
+                onRevealCaret: {
+                    if (caret.height <= 0 || (!activeFocus && !findBar.visible)) return
+                    const left = x + caret.x
+                    const top = y + caret.y
+                    if (top < view.contentY)
+                        view.contentY = Math.max(0, top - 24)
+                    if (top + caret.height > view.contentY + view.height)
+                        view.contentY = Math.min(view.contentHeight - view.height, top + caret.height - view.height + 24)
+                    if (left < view.contentX)
+                        view.contentX = Math.max(0, left - 24)
+                    const right = left + Math.min(caret.width, view.width - 48)
+                    if (right > view.contentX + view.width)
+                        view.contentX = Math.min(view.contentWidth - view.width, right - view.width + 24)
+                }
             }
         }
     }
 
     footer: Rectangle {
         visible: page.ready
-        height: 42
+        height: 41
         bottomLeftRadius: frame.corner
         bottomRightRadius: frame.corner
         color: "#ffffff"
-        Rule {}
+        Rectangle { x: win.sideWidth; width: parent.width - x; height: 1; color: Studio.rule }
+        Rectangle { visible: win.sideWidth > 0; x: win.sideWidth - 1; height: parent.height; width: 1; color: Studio.rule }
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 18
+            anchors.leftMargin: win.sideWidth + 18
             anchors.rightMargin: 12
             spacing: 6
             ListView {
                 id: tabs
                 visible: page.sheet
-                Layout.preferredWidth: Math.min(win.width * 0.39, contentWidth)
+                Layout.preferredWidth: Math.min(workspace.width * 0.39, contentWidth)
                 Layout.preferredHeight: 34
                 orientation: ListView.Horizontal; clip: true
                 model: page.sheets
@@ -447,7 +549,7 @@ ApplicationWindow {
                 onClicked: page.addSheet()
             }
             ActionButton { visible: page.pageCount > 1; enabled: page.pageNumber > 1; glyph: "M12 5L7 10L12 15"; objectName: "previousPage"; hint: "Poprzednia strona  ·  Ctrl+PageUp"; onClicked: page.turnPage(-1) }
-            Label { visible: !page.sheet; text: "Strona"; font.pixelSize: 13; color: "#65716c" }
+            Label { visible: !page.sheet; text: "Strona"; font.pixelSize: 13; color: Studio.muted }
             TextField {
                 id: pageField
                 objectName: "pageNumber"
@@ -458,13 +560,13 @@ ApplicationWindow {
                 ToolTip.visible: hovered && !activeFocus
                 ToolTip.text: "Przejdź do strony  ·  Ctrl+G"
                 text: String(page.pageNumber)
-                color: "#135f47"; font.weight: Font.DemiBold
+                color: Studio.deep; font.weight: Font.DemiBold
                 horizontalAlignment: Text.AlignHCenter
                 selectByMouse: true
                 validator: IntValidator { bottom: 1; top: Math.max(1, page.pageCount) }
                 background: Rectangle {
-                    radius: 5; color: pageField.hovered || pageField.activeFocus ? "#e4f2e9" : "#f2f6f3"
-                    border.color: pageField.activeFocus ? (pageField.acceptableInput ? "#138360" : "#b9584b") : "transparent"
+                    radius: 5; color: pageField.hovered || pageField.activeFocus ? Studio.tint : Studio.hover
+                    border.color: pageField.activeFocus ? (pageField.acceptableInput ? Studio.accent : "#b9584b") : "transparent"
                 }
                 function selectNumber() {
                     forceActiveFocus()
@@ -477,30 +579,31 @@ ApplicationWindow {
                 onAccepted: page.goToPage(Number(text))
                 Keys.onEscapePressed: page.forceActiveFocus()
             }
-            Label { visible: !page.sheet; text: "z " + page.pageCount; font.pixelSize: 13; color: "#65716c" }
+            Label { visible: !page.sheet; text: "z " + page.pageCount; font.pixelSize: 13; color: Studio.muted }
             ActionButton { visible: page.pageCount > 1; enabled: page.pageNumber < page.pageCount; glyph: "M8 5L13 10L8 15"; objectName: "nextPage"; hint: "Następna strona  ·  Ctrl+PageDown"; onClicked: page.turnPage(1) }
             Label {
-                visible: !page.sheet && !page.pdf && win.width >= 960 && !!page.tools.WordCount
+                visible: !page.sheet && !page.pdf && workspace.width >= 790 && !!page.tools.WordCount
                 leftPadding: 10
                 text: (page.tools.CountSelection ? "Zaznaczenie   ·   " : "")
                       + "Słowa  " + (page.tools.WordCount || "0")
-                      + (win.width >= 1120 ? "   ·   Znaki  " + (page.tools.CharCount || "0") : "")
+                      + (workspace.width >= 1100 ? "   ·   Znaki  " + (page.tools.CharCount || "0") : "")
                 font.pixelSize: 13
-                color: "#547063"
+                color: Studio.muted
             }
             Label {
                 objectName: "editorStatus"
                 Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: Text.AlignRight
+                rightPadding: 10
                 textFormat: Text.PlainText
                 text: page.sheet && page.address.includes(":") && page.tools.RangeSummary ? page.tools.RangeSummary
                       : page.modified ? (win.protectedDraft ? "Kopia awaryjna  ·  niezapisane zmiany" : "Niezapisane zmiany")
                       : win.lastSave ? win.lastSave
                       : page.pdf ? (pdfTools.mode === "note" ? "Kliknij, aby dodać komentarz" : "Przeciągnij po stronie")
-                      : page.sheet ? "F2  ·  edytuj komórkę" : "Wpisz /, aby wstawić element"
+                      : page.canSave ? "Zapisano lokalnie" : page.sheet ? "F2  ·  edytuj komórkę" : "Wpisz /, aby wstawić element"
                 elide: Text.ElideMiddle
                 font.pixelSize: 13
-                color: page.modified ? "#95622b" : "#547063"
+                color: page.modified ? "#95622b" : Studio.muted
             }
             ActionButton {
                 visible: !page.sheet
@@ -524,7 +627,7 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         padding: 10
         color: "white"
-        background: Rectangle { radius: 8; color: "#145b43" }
+        background: Rectangle { radius: 8; color: Studio.pressed }
         Timer { id: feedbackTime; interval: 3000 }
     }
     Rectangle {
@@ -554,9 +657,10 @@ ApplicationWindow {
         modal: true
         focus: true
         closePolicy: Popup.CloseOnEscape
-        background: Rectangle { radius: 13; color: "white"; border.color: "#dce3df" }
-        Overlay.modal: Rectangle { radius: frame.corner; color: "#50203229" }
+        background: Rectangle { radius: 13; color: "white"; border.color: Studio.border }
+        Overlay.modal: Rectangle { radius: frame.corner; color: "#50101828" }
         function show(nextMode, pdfOnly) {
+            win.peek = false
             error = ""
             onlyPdf = !!pdfOnly
             if (nextMode === "open") list.model = page.files().filter(n => !onlyPdf || n.toLowerCase().endsWith(".pdf"))
@@ -570,12 +674,12 @@ ApplicationWindow {
                 text: panel.mode === "open" ? (panel.onlyPdf ? "Otwórz PDF" : "Otwórz plik") : panel.mode === "save" ? "Zapisz jako" : "Zapisać zmiany?"
                 font.pixelSize: 21
                 font.weight: Font.DemiBold
-                color: "#1b2b24"
+                color: Studio.ink
             }
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                color: "#5b6961"
+                color: Studio.muted
                 textFormat: Text.PlainText
                 text: panel.mode === "discard" ? "Dokument „" + page.title + "” zawiera niezapisane zmiany."
                      : panel.mode === "open" && !list.count ? (win.picker ? "Wskaż plik, aby otworzyć jego lokalną kopię. Oryginał pozostanie bez zmian." : "Dodaj pliki do katalogu " + win.location)

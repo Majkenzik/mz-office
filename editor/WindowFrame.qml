@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import "Studio.js" as Studio
 
 Rectangle {
     id: frame
@@ -9,10 +10,10 @@ Rectangle {
     readonly property int controlsWidth: controls.width
 
     color: "white"
-    height: 56
+    height: 66
     topLeftRadius: corner
     topRightRadius: corner
-    Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: "#dfe4e1" }
+    Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Studio.rule }
 
     function toggleSize() {
         if (expanded) host.showNormal()
@@ -44,16 +45,16 @@ Rectangle {
         width: 38
         height: frame.height
         property bool closeButton: false
-        ink: closeButton && hovered ? "#b83232" : hovered ? "#132e23" : frame.host.active ? "#455a51" : "#88968f"
+        ink: closeButton && hovered ? "#b83232" : hovered ? Studio.ink : frame.host.active ? Studio.text : Studio.subtle
         background: Item {
             Rectangle {
                 anchors.centerIn: parent
                 width: 32; height: 32; radius: 8
                 border.width: control.visualFocus ? 2 : 0
-                border.color: "#38ab80"
+                border.color: Studio.accent
                 color: control.closeButton
                     ? (control.down ? "#f8cdcb" : control.hovered ? "#fce8e7" : "transparent")
-                    : (control.down ? "#dde6e1" : control.hovered ? "#edf2ef" : "transparent")
+                    : (control.down ? Studio.hover : control.hovered ? Studio.hover : "transparent")
             }
         }
     }
@@ -65,7 +66,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         Item {
             width: 12; height: frame.height
-            Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: "#dfe6e2" }
+            Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: Studio.rule }
         }
         WindowButton {
             objectName: "minimizeWindow"
@@ -102,7 +103,7 @@ Rectangle {
         visible: !frame.expanded
         color: "transparent"
         border.width: 1
-        border.color: frame.host.active ? "#37506b5b" : "#25506b5b"
+        border.color: frame.host.active ? "#29101828" : "#20101828"
         radius: frame.corner
 
         Repeater {

@@ -104,6 +104,8 @@ void OfficePage::setZoom(qreal value)
     const auto frame = paper(index + 1);
     const auto relative = (center - frame.topLeft()) / m_zoom;
     const bool atTop = m_viewport.top() <= 0;
+    const bool keepCaret = m_doc && !sheet() && m_selection.isEmpty()
+        && !caret().isEmpty() && m_viewport.intersects(caret());
     m_zoom = value;
     updatePage();
     emit zoomChanged();
@@ -111,6 +113,10 @@ void OfficePage::setZoom(qreal value)
         const auto anchor = paper(index + 1).topLeft() + relative * value;
         emit scrollTo(anchor.x() - m_viewport.width() / 2,
                       atTop ? -24 : anchor.y() - m_viewport.height() / 2);
+        // A narrower workspace can shift the beginning of the line behind
+        // the sidebar. Preserve an on-screen insertion point across zooms.
+        if (keepCaret)
+            emit revealCaret();
     }
 }
 
@@ -284,8 +290,8 @@ QSGNode *OfficePage::updatePaintNode(QSGNode *node, UpdatePaintNodeData *)
     };
     for (const auto &tile : std::as_const(m_tiles)) {
         if (!sheet()) {
-            rect(tile.paper.adjusted(-2, 0, 2, 4), QColor(14, 38, 29, 9));
-            rect(tile.paper.adjusted(-1, -1, 1, 1), QColor("#dce1de"));
+            rect(tile.paper.adjusted(-2, 0, 2, 4), QColor(16, 24, 40, 9));
+            rect(tile.paper.adjusted(-1, -1, 1, 1), QColor("#e4e6ea"));
         }
         rect(tile.paper, Qt::white);
         if (tile.target.isEmpty()) continue;

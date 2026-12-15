@@ -14,6 +14,8 @@ class PdfDocument;
 class OfficePage : public QQuickItem
 {
     Q_OBJECT
+    Q_PROPERTY(QString fileName READ fileName NOTIFY fileChanged)
+    Q_PROPERTY(QVariantList headings READ headings NOTIFY headingsChanged)
     Q_PROPERTY(QString title READ title NOTIFY fileChanged)
     Q_PROPERTY(QString format READ format NOTIFY fileChanged)
     Q_PROPERTY(bool modified READ modified NOTIFY modifiedChanged)
@@ -43,6 +45,9 @@ class OfficePage : public QQuickItem
 public:
     explicit OfficePage(QQuickItem *parent = nullptr);
     ~OfficePage() override;
+    QString fileName() const { return m_file; }
+    QVariantList headings() const { return m_headings; }
+    Q_INVOKABLE bool goToHeading(int index);
     QString title() const { return m_title; }
     QString format() const { return m_format; }
     bool ready() const { return bool(m_doc) || pdf(); }
@@ -108,6 +113,7 @@ public:
 signals:
     void rasterized(qint64 pixels);
     void fileChanged();
+    void headingsChanged();
     void opened();
     void modifiedChanged();
     void zoomChanged();
@@ -167,7 +173,7 @@ private:
     void changed();
     void pastePicture(QImage image);
     void dispatch(const QString &name, const QJsonObject &args = {}, bool edit = true);
-    bool writeFile(const QString &path, const QString &format);
+    bool writeFile(const QString &path, const QString &format, QVariantList &outline);
     bool publish(const QString &name, const QString &format, bool overwrite);
     QRectF local(const QRectF &rect, int index) const;
     QList<QRectF> mappedSelection(int from, int to) const;
@@ -185,6 +191,7 @@ private:
     bool m_modified = false, m_pending = false;
     bool m_slashBoundary = true;
     QVariantMap m_tools;
+    QVariantList m_headings;
     // Engine rectangles are in twips. Visual frames are in logical Qt pixels.
     QList<QRectF> m_pages, m_frames, m_selection;
     qreal m_paperWidth = 0;

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
 Popup {
     id: box
@@ -15,8 +16,8 @@ Popup {
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
-    background: Rectangle { radius: 12; color: "white"; border.color: "#dce3df" }
-    Overlay.modal: Rectangle { radius: ApplicationWindow.window?.background?.radius ?? 0; color: "#50203229" }
+    background: Rectangle { radius: 12; color: "white"; border.color: Studio.border }
+    Overlay.modal: Rectangle { radius: ApplicationWindow.window?.background?.radius ?? 0; color: "#50101828" }
     function show() {
         error = ""
         input.text = editor.sheets[editor.currentSheet] || ""
@@ -35,7 +36,7 @@ Popup {
         Label {
             text: "Zmień nazwę karty"
             font.pixelSize: 20; font.weight: Font.DemiBold
-            color: "#1d3329"
+            color: Studio.ink
         }
         TextField {
             id: input
@@ -48,8 +49,8 @@ Popup {
             onAccepted: box.apply()
             background: Rectangle {
                 radius: 6
-                color: "#f6f9f7"
-                border.color: box.error ? "#ad382f" : input.activeFocus ? "#138360" : "#cbd8d0"
+                color: Studio.canvas
+                border.color: box.error ? "#ad382f" : input.activeFocus ? Studio.accent : Studio.border
             }
         }
         Label {

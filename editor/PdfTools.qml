@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import MzOffice
+import "Studio.js" as Studio
 
 Row {
     id: pdfTools
@@ -92,8 +93,8 @@ Row {
         width: 468; padding: 24
         modal: true; focus: true
         onClosed: editor.forceActiveFocus()
-        background: Rectangle { radius: 14; color: "white"; border.color: "#dce2df" }
-        Overlay.modal: Rectangle { radius: ApplicationWindow.window?.background?.radius ?? 0; color: "#50173327" }
+        background: Rectangle { radius: 14; color: "white"; border.color: Studio.rule }
+        Overlay.modal: Rectangle { radius: ApplicationWindow.window?.background?.radius ?? 0; color: "#50101828" }
         contentItem: ColumnLayout {
             spacing: 14
             Label {
@@ -107,7 +108,7 @@ Row {
                 text: dialog.kind === "replace"
                     ? "Podaj unikalny fragment bieżącej strony. Tylko tekst w jednym obiekcie PDF. Sprawdź wygląd kopii po zmianie."
                     : "Na tej stronie nie ma komentarzy ani podświetleń."
-                color: "#596d63"
+                color: Studio.muted
             }
             TextField {
                 id: input
