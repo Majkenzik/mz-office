@@ -10,8 +10,11 @@
 - W Linuksie obejście błędu LibreOfficeKit 26.8 zapobiega zawieszeniu
   przy zamykaniu dokumentu z grafiką. Po zwolnieniu obiektów aplikacji
   proces pomija końcowe destruktory statyczne bibliotek.
-- [Próba silnika na macOS](docs/macos.md) obejmuje edycję i ponowne
-  otwieranie ODT, DOCX, ODS i XLSX na Apple Silicon.
+- [Port na macOS](docs/macos.md) zawiera okno Qt, obsługę plików z Findera,
+  zapis kopii, podgląd i wyszukiwanie w PDF. Na Apple Silicon testujemy
+  osobno silnik i aplikację z podpisem ad hoc oraz App Sandbox.
+- Dodano test zapisu nowej kopii pod nazwą, którą w trakcie eksportu
+  zajął inny program. Edytor ma zachować plik utworzony przez ten program.
 
 ## 0.3.0 · wydanie testowe
 

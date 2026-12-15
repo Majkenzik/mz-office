@@ -18,8 +18,13 @@ lokalnie. Konto i dostęp do internetu nie są potrzebne do pracy.
 
 Studio działa w edytorze na Linuksie. Powyżej widać okno aplikacji 1160 × 850
 z przykładem „Plan na środę”. Zachowaliśmy też [pierwotną makietę](docs/studio-kde.png).
-Wydanie 0.3.0 zawiera wcześniejszy interfejs. [Próby Writer i Calc na Macu](docs/macos.md)
-przeszły na Apple Silicon z macOS 15.8.3 i 26.7.3. Nie ma jeszcze pakietu dla macOS.
+Wydanie 0.3.0 zawiera wcześniejszy interfejs.
+
+[Prace nad wersją dla Maca](docs/macos.md) obejmują Apple Silicon,
+pakiet aplikacji z Qt i LibreOfficeKit, systemowy wybór plików i czytnik PDF.
+[Instrukcja dla programistów](packaging/macos/README.md) opisuje kompilację
+oraz sposób testowania. Nie ma jeszcze wydania dla macOS. Poniższe instrukcje
+i lista funkcji dotyczą Linuksa.
 
 ## Zacznij pracę
 
