@@ -93,7 +93,7 @@ Rectangle {
                 }
                 Entry {
                     objectName: "homePdf"
-                    heading: "Otwórz PDF"; detail: "Tekst i adnotacje"; tint: "#ffebe3"; shade: "#b15339"
+                    heading: "Otwórz PDF"; detail: Qt.platform.os === "osx" ? "Podgląd i wyszukiwanie" : "Tekst i adnotacje"; tint: "#ffebe3"; shade: "#b15339"
                     symbol: "M4 11V2H16V6 M3 15V18H6L17 7L14 4Z M12 6L15 9 M10 18H17"
                     onClicked: home.browsePdf()
                 }

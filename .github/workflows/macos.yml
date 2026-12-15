@@ -6,6 +6,12 @@ on:
       - '.github/workflows/macos.yml'
       - '.github/macos-probe.sh'
       - 'prototype/**'
+      - 'CMakeLists.txt'
+      - 'VERSION'
+      - 'assets/**'
+      - 'editor/**'
+      - 'packaging/macos/**'
+      - 'tests/mac.cpp'
       - 'tests/check_sheet.py'
       - 'tests/ooxml.py'
   workflow_dispatch:
@@ -23,5 +29,5 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Test Writer and Calc on Apple Silicon using synthetic fixtures
+      - name: Test LibreOfficeKit and the sandboxed Qt app using synthetic fixtures
         run: ./.github/macos-probe.sh

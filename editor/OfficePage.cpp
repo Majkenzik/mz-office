@@ -1,5 +1,6 @@
 #include "OfficePage.h"
 #include "FileStore.h"
+#include "PlatformPaths.h"
 #include "PdfDocument.h"
 
 #include <QDateTime>
@@ -168,6 +169,7 @@ bool OfficePage::open(const QString &name)
         m_title.clear();
         m_format.clear();
         m_file.clear();
+        m_targetDirectory.clear();
         m_modified = false;
         m_sheet = false;
         m_pages.clear();
@@ -228,7 +230,7 @@ bool OfficePage::open(const QString &name)
         layout = pdfFile->pages();
     } else {
         if (!m_office && m_profile.isValid())
-            m_office.reset(lok::lok_cpp_init("/runtime/libreoffice/program", url(m_profile.path())));
+            m_office.reset(lok::lok_cpp_init(PlatformPaths::engine().constData(), url(m_profile.path())));
         if (!m_office) {
             emit problem("Nie udało się uruchomić LibreOfficeKit.");
             return false;
@@ -265,6 +267,7 @@ bool OfficePage::open(const QString &name)
     m_rows.clear();
     m_columns.clear();
     m_slashBoundary = true;
+    m_targetDirectory.clear();
     m_file = sample || draft || name == ":import" ? "" : name;
     m_hash = m_file.isEmpty() ? QByteArray() : FileStore::digest(file);
     m_title = name == ":plan" ? "Plan na środę" : name == ":budget" ? "Budżet pracowni"
@@ -362,10 +365,24 @@ bool OfficePage::saveCopy(const QString &name, const QString &format)
 
 bool OfficePage::save()
 {
-    return canSave() && publish(m_file, m_format, true);
+    return canSave() && publish(m_file, m_format, true, m_targetDirectory);
 }
 
-bool OfficePage::publish(const QString &name, const QString &format, bool overwrite)
+#ifdef Q_OS_MACOS
+bool OfficePage::saveSelectedCopy(const QString &path, const QString &format)
+{
+    const QFileInfo target(path);
+    const auto name = FileStore::outputName(target.fileName(), format);
+    if (!target.isAbsolute() || name.isEmpty() || name != target.fileName()) {
+        emit problem("Wybierz prawidłową nazwę i rozszerzenie pliku.");
+        return false;
+    }
+    const auto dir = target.absolutePath();
+    return publish(name, format, false, dir == QDir(PlatformPaths::documents()).absolutePath() ? QString() : dir);
+}
+#endif
+
+bool OfficePage::publish(const QString &name, const QString &format, bool overwrite, const QString &directory)
 {
     if (!ready() || (format != "pdf" && (pdf() || (sheet() ? format != "ods" && format != "xlsx"
                                                             : format != "odt" && format != "docx"))))
@@ -373,7 +390,7 @@ bool OfficePage::publish(const QString &name, const QString &format, bool overwr
     if (!finishInput())
         return false;
     const auto error = FileStore::publish(name, overwrite ? m_hash : QByteArray(),
-        [this, format](const QString &path) { return writeFile(path, format); });
+        [this, format](const QString &path) { return writeFile(path, format); }, directory);
     if (!error.isEmpty()) {
         emit problem(error);
         return false;
@@ -381,7 +398,8 @@ bool OfficePage::publish(const QString &name, const QString &format, bool overwr
     if (format != "pdf" || pdf()) {
         discardDraft();
         m_file = name;
-        m_hash = FileStore::digest("/documents/" + name);
+        m_targetDirectory = directory;
+        m_hash = FileStore::digest(QDir(directory.isEmpty() ? PlatformPaths::documents() : directory).filePath(name));
         m_format = format;
         m_title = QFileInfo(name).completeBaseName();
         m_modified = false;
@@ -728,11 +746,13 @@ void OfficePage::pastePicture(QImage image)
 
 void OfficePage::insertPicture()
 {
-    const auto files = QDir("/import").entryList({"image.png", "image.jpg", "image.jpeg"},
+    const auto path = PlatformPaths::incoming();
+    if (path.isEmpty()) return;
+    const auto files = QDir(path).entryList({"image.png", "image.jpg", "image.jpeg"},
                                                  QDir::Files | QDir::NoSymLinks);
     if (files.size() != 1)
         return;
-    QImageReader reader("/import/" + files.first());
+    QImageReader reader(path + files.first());
     reader.setAutoTransform(true);
     pastePicture(reader.read());
 }

@@ -17,7 +17,7 @@ Button {
     focusPolicy: Qt.TabFocus
     Accessible.name: hint || text
     ToolTip.visible: hovered && !!hint
-    ToolTip.text: hint
+    ToolTip.text: Qt.platform.os === "osx" ? hint.replace(/Ctrl\+Shift\+/g, "⇧⌘").replace(/Ctrl\+H/g, "⌥⌘F").replace(/Ctrl\+/g, "⌘").replace(/Alt\+/g, "⌥") : hint
     ToolTip.delay: 550
     opacity: enabled ? 1 : 0.38
     background: Rectangle {

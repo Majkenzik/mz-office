@@ -23,7 +23,13 @@ public:
     QString replace(int index, const QString &from, const QString &to);
 
 private:
+#ifdef Q_OS_MACOS
+    struct Native;
+    std::unique_ptr<Native> m_doc;
+    int m_match = -1;
+#else
     std::unique_ptr<Poppler::Document> m_doc;
+#endif
     QRectF m_hit;
     QString m_query;
     int m_last = -1;

@@ -10,11 +10,13 @@ ApplicationWindow {
     height: 850
     minimumWidth: 720
     minimumHeight: 480
-    flags: Qt.Window | Qt.FramelessWindowHint
+    readonly property bool mac: Qt.platform.os === "osx"
+    flags: mac ? Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+               : Qt.Window | Qt.FramelessWindowHint
     color: "transparent"
     background: Rectangle { radius: frame.corner; color: "#eff2f0" }
     title: page.ready ? (page.modified ? "• " : "") + page.title + " — MZ Office" : "MZ Office"
-    font.family: "Adwaita Sans"
+    font.family: mac ? Qt.application.font.family : "Adwaita Sans"
     font.pixelSize: 14
     palette.highlight: "#147a56"
     palette.highlightedText: "white"
@@ -32,12 +34,18 @@ ApplicationWindow {
     property string initialFile: ""
     Connections {
         target: win.picker
+        ignoreUnknownSignals: true
+        function onFinderFile() { win.requestOpen(":import") }
         function onFinished(result) {
             win.picking = false
             if (result === "Y" && win.pickingImage) page.insertPicture()
             else if (result === "Y") win.requestOpen(":import")
             else if (result === "E") win.notifyError("Nie można wczytać pliku. Sprawdź jego typ i uprawnienia.")
         }
+    }
+    onFreeChanged: if (mac && free && picker) Qt.callLater(() => win.picker.receivePending())
+    function menuFind(replace) {
+        if (cellBar.complete(0)) findBar.show(replace)
     }
     function choose(pdfOnly, image = false) {
         if (picking || !picker) return
@@ -75,6 +83,17 @@ ApplicationWindow {
     }
     function saveDialog(pdfExport, next) {
         if (!page.ready || !cellBar.complete(0)) return
+        if (mac) {
+            if (page.pdf || !picker || picking) return
+            picking = true
+            const saved = picker.saveAs(page, pdfExport)
+            picking = false
+            if (saved) {
+                panel.close()
+                if (next) finishOpen(next)
+            }
+            return
+        }
         panel.afterSave = next || ""
         format.model = pdfExport || page.pdf ? ["PDF"] : page.sheet ? ["ODS", "XLSX"] : ["ODT", "DOCX"]
         format.currentIndex = Math.max(0, format.model.indexOf(page.format.toUpperCase()))
@@ -102,6 +121,7 @@ ApplicationWindow {
         } else saveDialog(false)
     }
     onClosing: function(event) {
+        if (win.picking) { event.accepted = false; return }
         if (!cellBar.complete(0)) {
             event.accepted = false
             return
@@ -115,14 +135,40 @@ ApplicationWindow {
     Component.onCompleted: {
         if (initialFile) page.open(initialFile)
     }
-    Shortcut { sequences: [StandardKey.New]; enabled: win.free; onActivated: win.requestOpen(":blank") }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.free; onActivated: win.requestOpen(":sheet") }
-    Shortcut { sequences: [StandardKey.Open]; enabled: win.free; onActivated: panel.show("open") }
-    Shortcut { sequences: [StandardKey.Save]; enabled: win.free && page.ready; onActivated: win.saveActive() }
-    Shortcut { sequence: "Ctrl+Shift+S"; enabled: win.free && page.ready; onActivated: win.saveDialog(false) }
-    Shortcut { sequence: "Ctrl+Shift+E"; enabled: win.free && page.ready && !page.pdf; onActivated: win.saveDialog(true) }
-    Shortcut { sequence: "Ctrl+W"; enabled: win.free && page.ready; onActivated: win.requestOpen(":home") }
-    Shortcut { sequences: [StandardKey.Find]; enabled: win.free && page.ready; onActivated: findBar.show() }
+    // MenuBar is native on macOS. Leave KDE's shortcuts and custom frame intact.
+    menuBar: MenuBar {
+        visible: win.mac
+        Menu {
+            title: "Plik"
+            Action { text: "Nowy dokument"; shortcut: win.mac ? "Ctrl+N" : ""; enabled: win.free; onTriggered: win.requestOpen(":blank") }
+            Action { text: "Nowy arkusz"; shortcut: win.mac ? "Ctrl+Shift+N" : ""; enabled: win.free; onTriggered: win.requestOpen(":sheet") }
+            Action { text: "Otwórz…"; shortcut: win.mac ? "Ctrl+O" : ""; enabled: win.free; onTriggered: win.choose(false) }
+            Action { text: "Pliki lokalne…"; enabled: win.free; onTriggered: panel.show("open") }
+            MenuSeparator {}
+            Action { text: "Zapisz"; shortcut: win.mac ? "Ctrl+S" : ""; enabled: win.free && page.ready && !page.pdf; onTriggered: win.saveActive() }
+            Action { text: "Zapisz jako…"; shortcut: win.mac ? "Ctrl+Shift+S" : ""; enabled: win.free && page.ready && !page.pdf; onTriggered: win.saveDialog(false) }
+            Action { text: "Eksportuj PDF…"; shortcut: win.mac ? "Ctrl+Shift+E" : ""; enabled: win.free && page.ready && !page.pdf; onTriggered: win.saveDialog(true) }
+            MenuSeparator {}
+            Action { text: "Zamknij dokument"; shortcut: win.mac ? "Ctrl+W" : ""; enabled: win.free && page.ready; onTriggered: win.requestOpen(":home") }
+        }
+        Menu {
+            title: "Edycja"
+            Action { text: "Cofnij"; shortcut: win.mac ? "Ctrl+Z" : ""; enabled: win.free && page.activeFocus && !!page.tools.Undo; onTriggered: page.command("Undo") }
+            Action { text: "Ponów"; shortcut: win.mac ? "Ctrl+Shift+Z" : ""; enabled: win.free && page.activeFocus && !!page.tools.Redo; onTriggered: page.command("Redo") }
+            MenuSeparator {}
+            Action { text: "Znajdź…"; shortcut: win.mac ? "Ctrl+F" : ""; enabled: win.free && page.ready; onTriggered: win.menuFind(false) }
+            Action { text: "Znajdź i zamień…"; shortcut: win.mac ? "Ctrl+Alt+F" : ""; enabled: win.free && page.ready && !page.pdf && !page.sheet; onTriggered: win.menuFind(true) }
+        }
+    }
+
+    Shortcut { sequences: [StandardKey.New]; enabled: !win.mac && win.free; onActivated: win.requestOpen(":blank") }
+    Shortcut { sequence: "Ctrl+Shift+N"; enabled: !win.mac && win.free; onActivated: win.requestOpen(":sheet") }
+    Shortcut { sequences: [StandardKey.Open]; enabled: !win.mac && win.free; onActivated: panel.show("open") }
+    Shortcut { sequences: [StandardKey.Save]; enabled: !win.mac && win.free && page.ready; onActivated: win.saveActive() }
+    Shortcut { sequence: "Ctrl+Shift+S"; enabled: !win.mac && win.free && page.ready; onActivated: win.saveDialog(false) }
+    Shortcut { sequence: "Ctrl+Shift+E"; enabled: !win.mac && win.free && page.ready && !page.pdf; onActivated: win.saveDialog(true) }
+    Shortcut { sequence: "Ctrl+W"; enabled: !win.mac && win.free && page.ready; onActivated: win.requestOpen(":home") }
+    Shortcut { sequences: [StandardKey.Find]; enabled: !win.mac && win.free && page.ready; onActivated: findBar.show() }
     Shortcut {
         sequence: "Ctrl+G"; enabled: win.free && page.ready
         onActivated: {
@@ -130,7 +176,7 @@ ApplicationWindow {
             else pageField.selectNumber()
         }
     }
-    Shortcut { sequence: "Ctrl+H"; enabled: win.free && page.ready && !page.sheet && !page.pdf; onActivated: findBar.show(true) }
+    Shortcut { sequence: "Ctrl+H"; enabled: !win.mac && win.free && page.ready && !page.sheet && !page.pdf; onActivated: findBar.show(true) }
     Shortcut { sequence: "Ctrl+/"; enabled: win.free && page.ready && !page.sheet && !page.pdf; onActivated: slash.show(false, false) }
     Shortcut { sequence: "Ctrl+0"; enabled: win.free; onActivated: win.setZoom(1) }
     Shortcut { sequence: "Ctrl++"; enabled: win.free; onActivated: win.setZoom(page.zoom + 0.1) }
@@ -145,7 +191,7 @@ ApplicationWindow {
         RowLayout {
             enabled: !win.picking
             clip: true
-            anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: frame.controlsWidth + 16
+            anchors.fill: parent; anchors.leftMargin: win.mac ? 86 : 18; anchors.rightMargin: frame.controlsWidth + 16
             spacing: win.width >= 880 ? 9 : 6
             AbstractButton {
                 objectName: "home"
@@ -215,7 +261,7 @@ ApplicationWindow {
                 onClicked: win.saveDialog(false)
             }
             ActionButton {
-                visible: page.ready
+                visible: page.ready && !(win.mac && page.pdf)
                 text: win.width < 600 ? "" : page.pdf ? "Zapisz kopię" : "Zapisz"
                 objectName: "save"
                 primary: true
@@ -235,7 +281,7 @@ ApplicationWindow {
         editor: page
         location: win.location
         onOpenFile: name => win.requestOpen(name)
-        onBrowse: panel.show("open")
+        onBrowse: if (win.mac && picker) win.choose(false); else panel.show("open")
         onBrowsePdf: if (win.picker) win.choose(true); else panel.show("open", true)
     }
     SlashMenu { id: slash; editor: page; hasPicker: !!win.picker; onPicture: win.choose(false, true) }

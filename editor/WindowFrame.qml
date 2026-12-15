@@ -5,8 +5,8 @@ Rectangle {
     id: frame
     required property ApplicationWindow host
     readonly property bool expanded: host.visibility === Window.Maximized || host.visibility === Window.FullScreen
-    readonly property int corner: expanded ? 0 : 12
-    readonly property int controlsWidth: controls.width
+    readonly property int corner: host.mac || expanded ? 0 : 12
+    readonly property int controlsWidth: host.mac ? 0 : controls.width
 
     color: "white"
     height: 56
@@ -60,6 +60,7 @@ Rectangle {
 
     Row {
         id: controls
+        visible: !frame.host.mac
         z: 1
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -99,7 +100,7 @@ Rectangle {
         parent: frame.parent
         anchors.fill: parent
         z: 5
-        visible: !frame.expanded
+        visible: !frame.host.mac && !frame.expanded
         color: "transparent"
         border.width: 1
         border.color: frame.host.active ? "#37506b5b" : "#25506b5b"
