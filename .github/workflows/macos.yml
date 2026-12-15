@@ -12,6 +12,7 @@ on:
       - 'editor/**'
       - 'packaging/macos/**'
       - 'tests/mac.cpp'
+      - 'tests/Publication.h'
       - 'tests/check_sheet.py'
       - 'tests/ooxml.py'
   workflow_dispatch:

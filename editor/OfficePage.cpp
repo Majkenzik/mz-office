@@ -372,8 +372,10 @@ bool OfficePage::save()
 bool OfficePage::saveSelectedCopy(const QString &path, const QString &format)
 {
     const QFileInfo target(path);
-    const auto name = FileStore::outputName(target.fileName(), format);
-    if (!target.isAbsolute() || name.isEmpty() || name != target.fileName()) {
+    const auto name = target.fileName();
+    // Keep the path authorized by the save panel, including an uppercase extension.
+    const auto normalized = FileStore::outputName(name, format);
+    if (!target.isAbsolute() || normalized.isEmpty() || normalized.compare(name, Qt::CaseInsensitive) != 0) {
         emit problem("Wybierz prawidłową nazwę i rozszerzenie pliku.");
         return false;
     }

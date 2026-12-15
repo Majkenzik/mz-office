@@ -99,7 +99,7 @@ unset CMAKE_PREFIX_PATH LO_APP LOK_INCLUDE_DIR
 marker=$(mktemp "$HOME/.mz-apptest.XXXXXXXX")
 printf 'Unrelated synthetic file\n' > "$marker"
 test -s "$marker"
-export QT_QUICK_BACKEND=software LANG=en_US.UTF-8
+export QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software LANG=en_US.UTF-8
 python3 -I - "$root/build/MZ Office.app/Contents/MacOS/MZ Office" "$marker" <<'PY'
 import subprocess
 import sys

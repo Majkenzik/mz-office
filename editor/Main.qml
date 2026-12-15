@@ -243,7 +243,7 @@ ApplicationWindow {
                 objectName: "open"
                 glyph: "M2 15V5Q2 3.5 3.5 3.5H7L9 6H15Q16.5 6 16.5 7.5V9 M2 15L4.5 9H18L15.5 16H3Q2 16 2 15"
                 hint: "Otwórz dokument  ·  Ctrl+O"
-                onClicked: panel.show("open")
+                onClicked: if (win.mac && win.picker) win.choose(false); else panel.show("open")
             }
             ActionButton {
                 visible: page.ready && !page.pdf && win.width >= 600
@@ -281,7 +281,7 @@ ApplicationWindow {
         editor: page
         location: win.location
         onOpenFile: name => win.requestOpen(name)
-        onBrowse: if (win.mac && picker) win.choose(false); else panel.show("open")
+        onBrowse: if (win.mac && win.picker) win.choose(false); else panel.show("open")
         onBrowsePdf: if (win.picker) win.choose(true); else panel.show("open", true)
     }
     SlashMenu { id: slash; editor: page; hasPicker: !!win.picker; onPicture: win.choose(false, true) }
