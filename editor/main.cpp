@@ -54,6 +54,10 @@ int runEditor(int argc, char **argv)
 {
 #ifdef Q_OS_MACOS
     qputenv("SAL_USE_VCLPLUGIN", "svp");
+    // LibreOffice 26.8 can release Writer's AutoCorrect document after
+    // DefaultItemInstanceManager has been destroyed at process shutdown.
+    // Use the same per-process workaround as the Linux launcher.
+    qputenv("SVL_DISABLE_ITEM_INSTANCE_MANAGER", "1");
     qputenv("QV4_FORCE_INTERPRETER", "1");
     QApplication app(argc, argv);
     MacPicker picker;
