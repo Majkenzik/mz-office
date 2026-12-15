@@ -31,7 +31,7 @@
           <a class="pill primary" href="#start">Pobierz na Linuksa <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <a class="plain" href="#polecenia">Poznaj skrót <kbd>/</kbd></a>
         </div>
-        <p class="version">Wersja testowa <span data-version>0.2.0</span> &nbsp;·&nbsp; GPLv3 lub nowsza</p>
+        <p class="version">Wersja testowa <span data-version>0.3.0</span> &nbsp;·&nbsp; GPLv3 lub nowsza</p>
       </div>
       <div class="showcase" id="pakiet">
         <div class="paper paper-a"></div><div class="paper paper-b"></div>
@@ -58,7 +58,7 @@
       <article>
         <span class="tag leaf">XLSX &nbsp; ODS</span>
         <h2>Licz na bieżąco</h2>
-        <p>Wpisz formułę raz i wypełnij nią kolejne wiersze. Zaznacz kwoty, żeby zobaczyć sumę i średnią. Kliknij dwukrotnie kartę, by nadać jej nazwę.</p>
+        <p>Wpisz formułę raz i wypełnij nią kolejne wiersze. Zaznacz kwoty, żeby zobaczyć sumę i średnią. Kliknij <kbd>Σ</kbd>, by dodać formułę sumy.</p>
       </article>
       <article>
         <span class="tag clay">PDF</span>
@@ -81,7 +81,7 @@
           <p class="eyebrow">Próba w przeglądarce</p>
           <h2>Wystarczy <em>ukośnik.</em></h2>
           <p>W edytorze wpisz <kbd>/</kbd> na początku wiersza lub po spacji. Zacznij pisać nazwę polecenia, wybierz je strzałkami i naciśnij <kbd>Enter</kbd>.</p>
-          <p>Wypróbuj tutaj <kbd>/tab</kbd>. Po wstawieniu tabeli wpisz <kbd>/wiersz</kbd> albo <kbd>/kolumna</kbd>. Przykład działa lokalnie w przeglądarce.</p>
+          <p>Wypróbuj tutaj <kbd>/tab 4x3</kbd>, aby wstawić cztery wiersze i trzy kolumny. Potem wpisz <kbd>/wiersz</kbd> albo <kbd>/kolumna</kbd>. Przykład działa lokalnie w przeglądarce.</p>
         </div>
       </div>
     </section>
@@ -98,11 +98,14 @@
     <section class="wrap" id="start">
       <div class="download">
         <div>
-          <p class="eyebrow">MZ Office <span data-version>0.2.0</span> &nbsp; / &nbsp; x86-64</p>
+          <p class="eyebrow">MZ Office <span data-version>0.3.0</span> &nbsp; / &nbsp; x86-64</p>
           <h2>Wypróbuj u siebie.</h2>
           <p>Wersja testowa na CachyOS z KDE i Waylandem. Zacznij od kopii dokumentów i sprawdź układ przed udostępnieniem.</p>
           <!-- release-links -->
-          <p class="source-instructions">W katalogu projektu uruchom <code>./mz-office</code>. Paczkę do pobrania tworzy <code>./tools/release.sh</code>.</p>
+          <div class="links">
+            <a class="pill primary" href="https://github.com/Majkenzik/mz-office/releases">Wydania na GitHubie ↗</a>
+            <a href="https://github.com/Majkenzik/mz-office">Kod źródłowy</a>
+          </div>
           <!-- end-release-links -->
         </div>
         <div class="requirements">

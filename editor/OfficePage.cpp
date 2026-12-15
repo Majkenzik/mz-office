@@ -3,9 +3,11 @@
 #include "PdfDocument.h"
 
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QUuid>
 #include <algorithm>
 #include <atomic>
+#include <utility>
 
 #define LOK_USE_UNSTABLE_API
 #include <LibreOfficeKit/LibreOfficeKit.hxx>
@@ -104,6 +106,7 @@ struct OfficePage::DocumentEvents : QObject
 
     const QByteArray marker;
     bool queued = false;
+    QSemaphore cellUpdates;
     QSemaphore processed;
     int outstanding = 0;
     QSemaphore replaced;
@@ -254,6 +257,7 @@ bool OfficePage::open(const QString &name)
     m_pdf = std::move(pdfFile);
     m_sheet = calc;
     m_address = calc ? "A1" : "";
+    m_requestedAddress.clear();
     m_requestedTab.clear();
     m_formula.clear();
     m_tabs.clear();
@@ -316,6 +320,27 @@ bool OfficePage::finishInput()
     m_events->outstanding = 0;
     m_events->queued = false;
     return true;
+}
+
+bool OfficePage::syncSheet(FormulaState expected)
+{
+    if (!sheet() || !finishInput()) return false;
+    // Repaint is a barrier for edits, but Calc can deliver the new cell
+    // address and formula afterwards. Only drain this document's callbacks,
+    // never user input or a nested UI event loop.
+    const auto address = std::exchange(m_requestedAddress, QString());
+    QDeadlineTimer deadline(1000);
+    do {
+        m_events->cellUpdates.tryAcquire(m_events->cellUpdates.available());
+        QCoreApplication::sendPostedEvents(m_events.get(), QEvent::MetaCall);
+        if ((address.isEmpty() || m_address == address)
+            && (expected == FormulaState::Any
+                || (expected == FormulaState::Empty && m_formula.isEmpty())
+                || (expected == FormulaState::Suggestion && m_formula.startsWith('='))))
+            return true;
+    } while (m_events->cellUpdates.tryAcquire(1, deadline));
+    emit problem("Brak potwierdzenia bieżącej komórki. Spróbuj ponownie.");
+    return false;
 }
 
 bool OfficePage::writeFile(const QString &path, const QString &format)
@@ -498,6 +523,8 @@ void OfficePage::callback(int type, const char *payload, void *context)
     QMetaObject::invokeMethod(events, [events, type, data = QByteArray(payload)] {
         static_cast<OfficePage *>(events->parent())->handleEvent(type, data);
     }, Qt::QueuedConnection);
+    if (type == LOK_CALLBACK_CELL_FORMULA || type == LOK_CALLBACK_CELL_ADDRESS)
+        events->cellUpdates.release();
 }
 
 void OfficePage::handleEvent(int type, const QByteArray &payload)
@@ -642,6 +669,7 @@ void OfficePage::dispatch(const QString &name, const QJsonObject &args, bool edi
         return;
     forceActiveFocus();
     const QByteArray json = QJsonDocument(args).toJson(QJsonDocument::Compact);
+    m_requestedAddress.clear();
     m_doc->postUnoCommand((".uno:" + name).toUtf8(), args.isEmpty() ? nullptr : json.constData(), edit);
     m_events->queued = true;
     if (edit)
@@ -731,6 +759,7 @@ QString OfficePage::selectedText() const
 
 void OfficePage::key(int character, int code)
 {
+    m_requestedAddress.clear();
     m_doc->postKeyEvent(LOK_KEYEVENT_KEYINPUT, character, code);
     m_doc->postKeyEvent(LOK_KEYEVENT_KEYUP, character, code);
     m_events->queued = true;
@@ -795,6 +824,10 @@ void OfficePage::keyPressEvent(QKeyEvent *event)
     }
     if (sheet() && event->key() == Qt::Key_F2) {
         emit editCell(m_formula, false);
+        return;
+    }
+    if (sheet() && event->key() == Qt::Key_Equal && event->modifiers() == Qt::AltModifier) {
+        autoSum();
         return;
     }
     if (sheet() && event->modifiers() == Qt::ControlModifier
@@ -912,6 +945,7 @@ void OfficePage::mouse(QMouseEvent *event, int type, int clicks)
     offset.setX(qBound(0., offset.x(), frame.width()));
     offset.setY(qBound(0., offset.y(), frame.height()));
     const auto pos = m_pages[index].topLeft() + offset * (twipsPerPixel / m_zoom);
+    m_requestedAddress.clear();
     m_doc->postMouseEvent(type, qRound(pos.x()), qRound(pos.y()), clicks, 1, modifiers(event->modifiers()));
     m_events->queued = true;
 }

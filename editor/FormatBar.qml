@@ -8,8 +8,8 @@ Row {
     required property OfficePage editor
     required property real available
     signal showMenu(bool table)
+    signal requestSum()
     signal find()
-    signal cellInput(string value)
     signal renameSheet()
     spacing: available < 970 ? 2 : 5
 
@@ -130,9 +130,10 @@ Row {
     Tool { visible: editor.sheet; actionName: "NumberFormatCurrency"; hint: "Format walutowy"; glyph: "M15 5C7 -2 1 15 11 16Q13 17 15 15 M4 8H12 M4 12H12" }
     ActionButton {
         visible: editor.sheet
+        objectName: "autoSum"
         text: "Σ"
-        hint: "Suma z zakresu"
-        onClicked: tools.cellInput("=SUM(")
+        hint: "Autosumowanie  ·  Alt+="
+        onClicked: tools.requestSum()
     }
     ActionButton {
         id: more

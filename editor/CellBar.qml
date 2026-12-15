@@ -19,11 +19,12 @@ Rectangle {
         if (!replace) formula.deselect()
     }
     function complete(direction) {
-        if (!formula.activeFocus) return
+        if (!formula.activeFocus) return true
         const text = formula.text
-        if (!editor.setCell(text, direction, formula.edited)) return
+        if (!editor.setCell(text, direction, formula.edited)) return false
         formula.editing = false
         editor.forceActiveFocus()
+        return true
     }
     Connections {
         target: editor

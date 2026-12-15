@@ -1,14 +1,16 @@
 # Warunki wydania stabilnego
 
-Wersja 0.2.0 jest przeznaczona do testów. Publiczne repozytorium i publiczne
-wydanie stabilne to dwie osobne decyzje.
+Wersja 0.3.0 jest przeznaczona do testów. Źródła są dostępne w
+[publicznym repozytorium](https://github.com/Majkenzik/mz-office).
 
 ## Kontrola przed publikacją
 
 1. Sprawdź `VERSION`, licencję, autorstwo materiałów i [zależności](../THIRD_PARTY.md).
    Zweryfikuj, że archiwa nie zawierają dokumentów użytkowników, cache, kluczy
-   ani lokalnych konfiguracji. Włącz prywatny kanał zgłoszeń bezpieczeństwa.
+   ani lokalnych konfiguracji. Upewnij się, że prywatny kanał zgłoszeń
+   bezpieczeństwa jest aktywny.
 2. Uruchom `./tools/release.sh`, `./tools/verify.sh`, `python3 -I tests/picker.py`.
+   Testy okna można rozdzielić przez `./tools/verify.sh --parallel`.
    Sprawdź wynik GitHub Actions w czystym środowisku. Przetestuj świeżą instalację
    CachyOS z Waylandem, także na drugim komputerze, przy 100%, 150% i 200%.
 3. W repozytorium opublikuj kod, a przy wydaniu trzy archiwa i plik SHA256SUMS.

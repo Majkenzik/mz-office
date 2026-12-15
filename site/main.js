@@ -27,24 +27,43 @@ viewer.addEventListener("click", () => viewer.close());
 
 const commands = [
   ["H1", "Nagłówek 1", "<h3>Plan na środę</h3>"],
-  ["▦", "Tabela", "<table><tr><th>Godzina</th><th>Temat</th></tr><tr><td>9.00</td><td>Projekt okładki</td></tr><tr><td>11.30</td><td>Przegląd zdjęć</td></tr></table>"],
+  ["▦", "Tabela", () => makeTable(3, 2)],
   ["•", "Lista punktowana", "<ul><li>Wybrać zdjęcia</li><li>Zatwierdzić kolory</li><li>Wysłać pliki do drukarni</li></ul>"]
 ];
+const examples = [
+  ["Godzina", "Temat", "Osoba", "Sala"],
+  ["9.00", "Projekt okładki", "Maja", "A"],
+  ["11.30", "Przegląd zdjęć", "Adam", "B"],
+  ["14.00", "Odbiór wydruków", "Ewa", "C"],
+  ["16.00", "Podsumowanie", "Jan", "A"]
+];
+function addCell(row, i, j) {
+  const cell = document.createElement(i ? "td" : "th");
+  cell.textContent = examples[i]?.[j] ?? (i ? "" : String(j + 1));
+  row.append(cell);
+  return cell;
+}
+function makeTable(rows, cols) {
+  const table = document.createElement("table");
+  for (let i = 0; i < rows; ++i) {
+    const row = table.insertRow();
+    for (let j = 0; j < cols; ++j) addCell(row, i, j);
+  }
+  output.replaceChildren(table);
+}
 const tableCommands = [
   ["↓", "Wiersz poniżej", table => {
+    const width = table.rows[0].cells.length;
     const row = table.insertRow();
-    row.insertCell().textContent = "14.00";
-    row.insertCell().textContent = "Odbiór wydruków";
+    for (let j = 0; j < width; ++j) addCell(row, row.rowIndex, j);
     row.className = "inserted";
+    output.scrollTop = output.scrollHeight;
   }],
   ["→", "Kolumna po prawej", table => {
-    const names = ["Osoba", "Maja", "Adam"];
     [...table.rows].forEach((row, i) => {
-      const cell = document.createElement(i ? "td" : "th");
-      cell.textContent = names[i];
-      cell.className = "inserted";
-      row.append(cell);
+      addCell(row, i, row.cells.length).className = "inserted";
     });
+    output.scrollLeft = output.scrollWidth;
   }]
 ];
 const input = document.querySelector("#command");
@@ -58,13 +77,13 @@ let filtered = actions;
 let current = 0;
 function choose(index) {
   if (!filtered[index]) return;
-  // All examples are static snippets. Typed text is used only to filter them.
   const action = filtered[index][2];
   reset.hidden = false;
   if (actions === tableCommands) {
     action(output.querySelector("table"));
   } else {
-    output.innerHTML = action;
+    if (typeof action === "function") action();
+    else output.innerHTML = action; // Static heading and list examples only.
     if (output.querySelector("table")) {
       actions = tableCommands;
       input.placeholder = "Wpisz wiersz lub kolumna";
@@ -81,7 +100,7 @@ function choose(index) {
 function render() {
   results.replaceChildren();
   if (!filtered.length) results.textContent = actions === tableCommands
-    ? "Wpisz „wiersz” albo „kolumna”." : "Wpisz „tabela”, „lista” albo „nagłówek”.";
+    ? "Wpisz „wiersz” albo „kolumna”." : "Wypróbuj /tab 4x3, /lista albo /nagl.";
   filtered.forEach(([icon, label], index) => {
     const row = document.createElement("button");
     row.type = "button";
@@ -104,6 +123,12 @@ function render() {
 function filter() {
   const value = canonical(input.value.replace(/^\//, "").trim());
   filtered = actions.filter(([icon, label]) => canonical(icon + " " + label).includes(value));
+  const size = /^(?:tab|tabela|table)\s+(\d+)\s*[x×*]\s*(\d+)$/.exec(value);
+  if (actions === commands && size) {
+    const rows = Number(size[1]), cols = Number(size[2]);
+    if (rows >= 1 && rows <= 30 && cols >= 1 && cols <= 12)
+      filtered = [["▦", "Tabela  " + rows + " × " + cols, () => makeTable(rows, cols)]];
+  }
   current = 0;
   render();
 }

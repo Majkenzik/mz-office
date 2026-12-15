@@ -64,7 +64,7 @@ kbd{font-family:inherit;font-size:.92em;font-weight:600;border:1px solid #bfcec0
 .aside p,.download p{font-size:17px}
 .aside p+p{margin-top:16px}
 .aside .eyebrow,.download .eyebrow{font-size:13px;color:var(--green)}
-.demo{padding:27px 8%;border-radius:16px;background:#fff;box-shadow:0 15px 34px -15px #1f512f35;min-height:312px}
+.demo{padding:27px 8%;border-radius:16px;background:#fff;box-shadow:0 15px 34px -15px #1f512f35;min-height:312px;min-width:0}
 .demo-heading{font-size:24px;letter-spacing:-.035em;font-weight:600;display:block;margin-bottom:16px}
 .command{padding:5px 12px;background:#f2f6f1;border-radius:7px;gap:10px;margin-bottom:6px}
 .command input{min-width:0;width:100%;padding-block:4px;border:0;background:transparent}
@@ -76,7 +76,8 @@ kbd{font-family:inherit;font-size:.92em;font-weight:600;border:1px solid #bfcec0
 .result small{margin-left:auto;color:var(--muted)}
 .reset{margin-top:20px;color:var(--green);font-size:14px;text-decoration:underline}
 .demo table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:12px}
-.demo td,.demo th{border:1px solid #aebfb4;padding:7px;text-align:left;overflow-wrap:anywhere}
+#output{overflow:auto;max-height:230px}
+.demo td,.demo th{border:1px solid #aebfb4;padding:7px;text-align:left;min-width:64px;overflow-wrap:anywhere}
 .demo th{background:#f2f6f1}
 .demo .inserted{background:#d9f4de;color:#085537}
 .demo:has(table) .results{min-height:90px}

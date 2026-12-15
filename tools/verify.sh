@@ -2,13 +2,19 @@
 # Verify what was packaged, independently of the build directory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if (( $# > 1 )) || [[ -n ${1:-} && $1 != --parallel ]]; then
+    echo "Użycie: ./tools/verify.sh [--parallel]" >&2
+    exit 2
+fi
 if [[ -z ${LO_ROOT:-} && -d .build/runtime ]]; then
     export LO_ROOT="$PWD/.build/runtime"
 fi
 prefix="mz-office-$(cat VERSION)"
 mkdir -p .build
 work=$(mktemp -d "$PWD/.build/check-release.XXXXXXXX")
-trap 'rm -rf -- "$work"' EXIT
+# Tests run in child processes. Do not remove the unpacked applications
+# while a sibling test is still using them, including on failure.
+trap 'wait; rm -rf -- "$work"' EXIT
 for directory in dist dist/site/downloads; do
     (cd "$directory"; sha256sum --check SHA256SUMS)
 done
@@ -37,12 +43,26 @@ fi
 python3 -I "$code/tests/picker.py"
 "$code/tests/storage.sh"
 "$binary/mz-office" --version
-"$binary/mz-office" --test
-"$binary/mz-office" --test-wayland
 XDG_DATA_HOME="$work/desktop" "$binary/tools/desktop.sh"
 desktop-file-validate "$work/desktop/applications/mz-office.desktop"
 python3 -I "$code/tests/ooxml.py" create "$work/Import.docx"
 "$code/tests/launch.sh" "$binary/mz-office" "$work/Import.docx"
 "$code/prototype/test.sh"
-"$code/mz-office" --test
+if [[ ${1:-} == --parallel ]]; then
+    # Each invocation uses a separate documents directory and engine profile.
+    # Join every child and report results in a consistent order.
+    "$binary/mz-office" --test > "$work/binary.log" 2>&1 & binary_pid=$!
+    "$binary/mz-office" --test-wayland > "$work/wayland.log" 2>&1 & wayland_pid=$!
+    "$code/mz-office" --test > "$work/source.log" 2>&1 & source_pid=$!
+    status=0
+    wait "$binary_pid" || status=1
+    wait "$wayland_pid" || status=1
+    wait "$source_pid" || status=1
+    cat "$work/binary.log" "$work/wayland.log" "$work/source.log"
+    if (( status )); then exit 1; fi
+else
+    "$binary/mz-office" --test
+    "$binary/mz-office" --test-wayland
+    "$code/mz-office" --test
+fi
 echo "PASS — archiwa, strona, sumy SHA-256, aplikacja, skrót, import i czysty build ze źródeł."

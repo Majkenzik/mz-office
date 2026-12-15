@@ -58,7 +58,7 @@ ApplicationWindow {
         }
     }
     function requestOpen(name) {
-        cellBar.complete(0)
+        if (!cellBar.complete(0)) return
         if (page.modified) {
             panel.pending = name
             panel.show("discard")
@@ -72,8 +72,7 @@ ApplicationWindow {
         } else if (page.open(name)) panel.close()
     }
     function saveDialog(pdfExport, next) {
-        if (!page.ready) return
-        cellBar.complete(0)
+        if (!page.ready || !cellBar.complete(0)) return
         panel.afterSave = next || ""
         format.model = pdfExport || page.pdf ? ["PDF"] : page.sheet ? ["ODS", "XLSX"] : ["ODT", "DOCX"]
         format.currentIndex = Math.max(0, format.model.indexOf(page.format.toUpperCase()))
@@ -95,13 +94,16 @@ ApplicationWindow {
         }
     }
     function saveActive() {
-        cellBar.complete(0)
+        if (!cellBar.complete(0)) return
         if (page.canSave && !page.pdf) {
             if (page.modified) page.save()
         } else saveDialog(false)
     }
     onClosing: function(event) {
-        cellBar.complete(0)
+        if (!cellBar.complete(0)) {
+            event.accepted = false
+            return
+        }
         if (page.modified && !allowClose) {
             event.accepted = false
             panel.pending = ":close"
@@ -251,8 +253,10 @@ ApplicationWindow {
             visible: !page.pdf && !findBar.visible
             editor: page; available: win.width
             onShowMenu: table => slash.show(false, table)
+            onRequestSum: {
+                if (cellBar.complete(0)) page.autoSum()
+            }
             onFind: findBar.show()
-            onCellInput: value => cellBar.start(value, true)
             onRenameSheet: sheetName.show()
         }
         PdfTools {

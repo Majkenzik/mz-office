@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 0.3.0 · wydanie testowe
+
+- Po `/tab` rozmiar tabeli wybierzesz na siatce. Skrót `/tab 4x3`
+  wstawia cztery wiersze i trzy kolumny. Dostępne są również pola liczbowe.
+- W arkuszach **Σ** oraz **Alt+=** proponują sumę zaznaczonego wiersza lub
+  kolumny. W pustej komórce zakres podpowiada Calc. Możesz zmienić propozycję
+  na pasku formuły lub anulować ją klawiszem Esc. Edytor chroni przed
+  nadpisaniem zajętej komórki, również przy niewidocznym wyniku formuły.
+- Sprawdzenie paczki obsługuje uruchamianie testów okna równolegle.
+  Dodano testy wyboru rozmiaru tabeli, zapisu, cofania, ponawiania
+  i szybkich zmian zaznaczenia w arkuszu.
+
 ## 0.2.0 · wydanie testowe
 
 - Ciągłe przewijanie dokumentów i PDF, skok do numeru strony przez Ctrl+G

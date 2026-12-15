@@ -1,10 +1,9 @@
 # Bezpieczeństwo i prywatność
 
-Przed publicznym wydaniem opiekun repozytorium powinien włączyć prywatne
-zgłaszanie podatności na GitHubie. Jeżeli funkcja jest dostępna, użyj
-**Security → Report a vulnerability**. Do czasu otwarcia prywatnego kanału
-zgłoś publicznie jedynie potrzebę kontaktu z opiekunem. Nie publikuj
-dokumentów, danych osobowych ani szczegółów umożliwiających wykorzystanie błędu.
+Podejrzenie podatności zgłoś przez [prywatny formularz GitHub](https://github.com/Majkenzik/mz-office/security/advisories/new).
+Podaj wersję MZ Office i systemu oraz opisz, jak odtworzyć problem na sztucznej
+próbce. Nie dołączaj prywatnych dokumentów ani danych osobowych. Nie publikuj
+szczegółów umożliwiających wykorzystanie błędu w publicznych zgłoszeniach.
 
 Uruchamiaj aplikację przez `./mz-office`. Pliki wykonywalne w `libexec/`
 są elementami wewnętrznymi. Uruchomione bez skryptu nie korzystają z izolacji.

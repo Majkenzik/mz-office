@@ -35,7 +35,13 @@ Popup {
     function normalize(value) {
         return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g,"l")
     }
-    readonly property var filtered: actions.filter(a => (hasPicker || a[3] !== "picture") && normalize(a[1] + " " + a[2]).includes(normalize(filter.text)))
+    // Keep incomplete dimensions in the menu while the user is still typing.
+    readonly property var sizeQuery: /^(?:tab|tabela|table)\s+(\d*)\s*(?:[x×*]\s*(\d*)\s*)?$/.exec(normalize(filter.text))
+    readonly property bool badSize: !!sizeQuery && ((!!sizeQuery[1] && (Number(sizeQuery[1]) < 1 || Number(sizeQuery[1]) > rows.to))
+                                    || (!!sizeQuery[2] && (Number(sizeQuery[2]) < 1 || Number(sizeQuery[2]) > cols.to)))
+    readonly property bool sized: !!sizeQuery && !!sizeQuery[1] && !!sizeQuery[2] && !badSize
+    readonly property var filtered: sizeQuery ? textActions.filter(a => a[3] === "table")
+        : actions.filter(a => (hasPicker || a[3] !== "picture") && normalize(a[1] + " " + a[2]).includes(normalize(filter.text)))
     function show(asLiteral, tableOnly) {
         if (!editor.ready || editor.pdf || editor.sheet) return
         literal = asLiteral
@@ -43,6 +49,7 @@ Popup {
         filter.clear()
         rows.value = 3
         cols.value = 3
+        gridPointer.preview = false
         results.currentIndex = 0
         open()
         positionNearCaret()
@@ -59,6 +66,12 @@ Popup {
         if (index < 0 || index >= filtered.length) return
         const action = filtered[index][3]
         if (action === "table") {
+            if (badSize) { filter.forceActiveFocus(); return }
+            if (sizeQuery) {
+                rows.value = Number(sizeQuery[1]) || 3
+                cols.value = Number(sizeQuery[2]) || 3
+                if (sized) { addTable(); return }
+            }
             table = true
             rows.forceActiveFocus()
             positionNearCaret()
@@ -69,8 +82,7 @@ Popup {
         if (action.startsWith("Heading") || action === "Standard") editor.apply("style", action)
         else editor.command(action)
     }
-    function addTable() {
-        const r = rows.value, c = cols.value
+    function addTable(r = grid.rowCount, c = grid.colCount) {
         close()
         editor.insertTable(r, c)
     }
@@ -80,9 +92,56 @@ Popup {
         editor.typeSlash(value)
     }
 
+    component Step: Rectangle {
+        required property string sign
+        required property bool hot
+        implicitWidth: 30; implicitHeight: 30
+        y: 2; radius: 5
+        color: hot ? "#d9f2e5" : "transparent"
+        Label { anchors.centerIn: parent; text: parent.sign; color: "#10764f"; font.pixelSize: 19 }
+    }
+    component Dimension: SpinBox {
+        id: field
+        required property int previewValue
+        Layout.fillWidth: true
+        from: 1; value: 3
+        implicitHeight: 34
+        padding: 0
+        leftPadding: 34
+        rightPadding: 34
+        KeyNavigation.priority: KeyNavigation.BeforeItem
+        onValueModified: gridPointer.preview = false
+        background: Rectangle {
+            radius: 6
+            color: "#f5f8f6"
+            border.color: field.activeFocus ? "#14805b" : "#dae4df"
+        }
+        contentItem: Text {
+            text: gridPointer.preview ? field.previewValue : field.value
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            color: "#19382a"
+            font.weight: Font.DemiBold
+        }
+        up.indicator: Step {
+            id: increment
+            x: field.width - width - 2
+            sign: "+"
+            hot: field.up.hovered || field.up.pressed
+            opacity: field.value === field.to ? 0.4 : 1
+        }
+        down.indicator: Step {
+            id: decrement
+            x: 2
+            sign: "−"
+            hot: field.down.hovered || field.down.pressed
+            opacity: field.value === field.from ? 0.4 : 1
+        }
+    }
+
     parent: Overlay.overlay
     width: 310
-    height: table ? 216 : 330
+    height: table ? 344 : 330
     padding: 10
     modal: true
     focus: true
@@ -137,49 +196,109 @@ Popup {
                     required property var modelData
                     required property int index
                     width: ListView.view.width; height: 39
-                    Accessible.name: modelData[1]
+                    enabled: !box.badSize
+                    Accessible.name: actionTitle.text
                     background: Rectangle { radius: 6; color: parent.highlighted || parent.hovered ? "#e9f4ec" : "transparent" }
                     highlighted: ListView.isCurrentItem
                     contentItem: Row {
                         spacing: 6
                         Label { width: 30; text: modelData[0]; font.weight: Font.DemiBold; color: "#137150"; horizontalAlignment: Text.AlignHCenter }
-                        Label { text: modelData[1]; color: "#263c32" }
+                        Label {
+                            id: actionTitle
+                            text: modelData[1] + (box.sized ? "  ·  " + Number(box.sizeQuery[1])
+                                    + " × " + Number(box.sizeQuery[2]) : "")
+                            color: box.badSize ? "#a13330" : "#263c32"
+                        }
                     }
                     onClicked: box.choose(index)
                 }
                 Label { anchors.centerIn: parent; visible: !results.count; text: "Brak pasujących poleceń" }
             }
             Label {
-                text: "↑ ↓  wybierz      Enter  wstaw      Esc  " + (box.literal ? "wpisz tekst" : "wróć")
-                color: "#64746a"; font.pixelSize: 12; leftPadding: 5
+                text: box.badSize ? "Wybierz 1–30 wierszy i 1–12 kolumn."
+                      : box.sizeQuery || (box.filtered.length === 1 && box.filtered[0][3] === "table")
+                      ? "Wiersze × kolumny   ·   np. /tab 4x3"
+                      : "↑ ↓  wybierz      Enter  wstaw      Esc  " + (box.literal ? "wpisz tekst" : "wróć")
+                color: box.badSize ? "#a13330" : "#64746a"; font.pixelSize: 12; leftPadding: 5
             }
         }
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 6
             visible: box.table
             spacing: 8
-            Label { text: "Wstaw tabelę"; font.pixelSize: 18; font.bold: true }
             RowLayout {
-                Label { text: "Wiersze"; Layout.fillWidth: true }
-                SpinBox {
-                    id: rows
-                    objectName: "tableRows"
-                    from: 1; to: 30; value: 3
-                    Accessible.name: "Wiersze"
-                    KeyNavigation.priority: KeyNavigation.BeforeItem
-                    KeyNavigation.tab: cols
+                Label { text: "Wstaw tabelę"; font.pixelSize: 18; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                Label {
+                    objectName: "tableSize"
+                    text: grid.rowCount + " × " + grid.colCount
+                    font.weight: Font.DemiBold
+                    color: "#10764f"
+                    Accessible.name: "Wiersze i kolumny  " + text
+                }
+            }
+            Item {
+                id: grid
+                objectName: "tableGrid"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 152
+                readonly property int rowCount: gridPointer.preview ? gridPointer.row : rows.value
+                readonly property int colCount: gridPointer.preview ? gridPointer.column : cols.value
+                readonly property int gridRows: 8
+                readonly property real dx: width / cols.to
+                readonly property real dy: height / gridRows
+                Repeater {
+                    model: cols.to * grid.gridRows
+                    Rectangle {
+                        required property int index
+                        readonly property int row: Math.floor(index / cols.to)
+                        readonly property int column: index % cols.to
+                        readonly property bool selected: row < grid.rowCount && column < grid.colCount
+                        x: Math.round(column * grid.dx) + 1
+                        y: row * grid.dy + 1
+                        width: Math.round((column + 1) * grid.dx) - x - 2
+                        height: grid.dy - 3
+                        radius: 3
+                        border.color: selected ? "#30956f" : "#cddbd3"
+                        color: selected ? "#c8edda" : "#f7faf8"
+                    }
+                }
+                MouseArea {
+                    id: gridPointer
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    property bool preview: false
+                    readonly property int column: Math.min(cols.to, Math.max(1, Math.floor(mouseX / grid.dx) + 1))
+                    readonly property int row: Math.min(grid.gridRows, Math.max(1, Math.floor(mouseY / grid.dy) + 1))
+                    onPositionChanged: preview = containsMouse
+                    onExited: preview = false
+                    onClicked: box.addTable(row, column)
                 }
             }
             RowLayout {
-                Label { text: "Kolumny"; Layout.fillWidth: true }
-                SpinBox {
-                    id: cols
-                    objectName: "tableColumns"
-                    from: 1; to: 12; value: 3
-                    Accessible.name: "Kolumny"
-                    KeyNavigation.priority: KeyNavigation.BeforeItem
-                    KeyNavigation.backtab: rows
-                    KeyNavigation.tab: insertButton
+                spacing: 12
+                ColumnLayout {
+                    Label { text: "Wiersze"; font.pixelSize: 13; color: "#52665a" }
+                    Dimension {
+                        id: rows
+                        objectName: "tableRows"
+                        to: 30
+                        previewValue: gridPointer.row
+                        Accessible.name: "Wiersze"
+                        KeyNavigation.tab: cols
+                    }
+                }
+                ColumnLayout {
+                    Label { text: "Kolumny"; font.pixelSize: 13; color: "#52665a" }
+                    Dimension {
+                        id: cols
+                        objectName: "tableColumns"
+                        to: 12
+                        previewValue: gridPointer.column
+                        Accessible.name: "Kolumny"
+                        KeyNavigation.backtab: rows
+                        KeyNavigation.tab: insertButton
+                    }
                 }
             }
             RowLayout {
@@ -189,7 +308,7 @@ Popup {
                     id: insertButton
                     objectName: "insertTable"
                     primary: true
-                    text: "Wstaw " + rows.value + " × " + cols.value
+                    text: "Wstaw"
                     onClicked: box.addTable()
                 }
             }

@@ -1,4 +1,4 @@
-# MZ Office 0.2.0 dla CachyOS i KDE Wayland
+# MZ Office 0.3.0 dla CachyOS i KDE Wayland
 
 To testowe wydanie binarne x86-64. Pracuj na kopiach ważnych plików.
 W rozpakowanym katalogu uruchom `./mz-office`. Możesz również podać
@@ -15,12 +15,15 @@ Jeśli system ma inne wersje bibliotek, skompiluj archiwum źródłowe.
 ## Praca
 
 - Wpisz `/` na początku akapitu lub po spacji. Wypróbuj `/nagl` lub `/tab`.
+  Wskaż rozmiar na siatce albo wpisz `/tab 4x3` i wciśnij Enter.
   W tabeli dodasz wiersz lub kolumnę przez **Ctrl+/**. **Ctrl+Enter**
   wstawia podział strony. **Ctrl+F** wyszukuje tekst, **Ctrl+H** pozwala
   zastąpić jeden wynik lub wszystkie wystąpienia w dokumencie tekstowym.
 - **Ctrl+G** przenosi do strony w tekście lub PDF, a w arkuszu do adresu
   lub zakresu. Dla `C1:C10` skrót **Ctrl+D** wypełnia komórki w dół od C1.
   **Ctrl+R** działa w prawo. Dwuklik nazwy karty umożliwia jej zmianę.
+- Zaznacz liczby w jednej kolumnie lub wierszu. **Σ** lub **Alt+=** proponuje
+  sumę w pustej komórce za zaznaczeniem. Enter zatwierdza, Esc anuluje.
 - **Ctrl+N** tworzy dokument, **Ctrl+Shift+N** arkusz. W arkuszu
   **F2** edytuje bieżącą komórkę. **Ctrl+Shift+E** eksportuje PDF.
 - **Ctrl+O** otwiera plik. **Ctrl+S** zapisuje w katalogu roboczym.

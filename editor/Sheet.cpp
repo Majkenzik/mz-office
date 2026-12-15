@@ -9,6 +9,32 @@
 #include <QRegularExpression>
 
 namespace {
+struct Cell {
+    int column = 0;
+    int row = 0;
+
+    static Cell parse(const QString &address)
+    {
+        static const QRegularExpression valid(R"(^([A-Z]{1,3})([1-9][0-9]{0,6})$)");
+        const auto match = valid.match(address);
+        if (!match.hasMatch()) return {};
+        int col = 0;
+        for (auto c : match.capturedView(1))
+            col = col * 26 + c.unicode() - 'A' + 1;
+        return {col, match.captured(2).toInt()};
+    }
+
+    bool valid() const { return column > 0 && column <= 16384 && row > 0 && row <= 1048576; }
+
+    QString address() const
+    {
+        QString letters;
+        for (int n = column; n > 0; n = (n - 1) / 26)
+            letters.prepend(QChar('A' + (n - 1) % 26));
+        return letters + QString::number(row);
+    }
+};
+
 // Calc supplies both aggregates using the cell types and formula results.
 // Never infer numbers from the displayed or copied text of a range.
 QString rangeSummary(const QString &state)
@@ -67,6 +93,7 @@ void OfficePage::setSheet(int number)
         return;
     forceActiveFocus();
     if (!finishInput()) return;
+    m_requestedAddress.clear();
     m_doc->setPart(number);
     m_selection.clear();
     emit selectionChanged();
@@ -130,21 +157,69 @@ bool OfficePage::goTo(const QString &reference)
     if (!sheet())
         return false;
     const auto range = reference.trimmed().toUpper();
-    static const QRegularExpression valid("^[A-Z]{1,3}[1-9][0-9]{0,6}$");
     const auto parts = range.split(':');
     if (parts.size() > 2)
         return false;
-    for (const auto &point : parts) {
-        if (!valid.match(point).hasMatch())
+    for (const auto &point : parts)
+        if (!Cell::parse(point).valid())
             return false;
-        int col = 0, index = 0;
-        while (point.at(index).isLetter())
-            col = col * 26 + point.at(index++).unicode() - 'A' + 1;
-        if (col > 16384 || point.mid(index).toInt() > 1048576)
-            return false;
-    }
     dispatch("GoToCell", {{"ToPoint", QJsonObject{{"type", "string"}, {"value", range}}}}, false);
+    m_requestedAddress = range;
     return true;
+}
+
+void OfficePage::autoSum()
+{
+    if (!syncSheet()) return;
+    const auto source = m_address;
+    const auto cells = source.split(':');
+    const auto first = Cell::parse(cells.first());
+    const auto last = Cell::parse(cells.last());
+    if (cells.size() > 2 || !first.valid() || !last.valid()
+        || (first.row != last.row && first.column != last.column)) {
+        emit problem("Zaznacz jeden wiersz, jedną kolumnę lub pustą komórkę na wynik.");
+        return;
+    }
+    const bool range = cells.size() == 2;
+    Cell target = first;
+    if (range) {
+        if (first.column == last.column) target.row = qMax(first.row, last.row) + 1;
+        else target.column = qMax(first.column, last.column) + 1;
+        if (!target.valid()) {
+            emit problem("Za zaznaczeniem nie ma miejsca na wynik.");
+            return;
+        }
+        if (!goTo(target.address()) || !syncSheet()) return;
+    }
+    if (m_address != target.address() || !m_formula.isEmpty() || !selectedText().isEmpty()) {
+        if (range) goTo(source);
+        emit problem("Suma wymaga pustej komórki. Sprawdź miejsce na wynik w " + target.address() + ".");
+        return;
+    }
+
+    QString proposal;
+    if (range) {
+        // Calc can skip subtotals or insert several formulas when given a
+        // selection. Honour the exact extent the user explicitly selected.
+        proposal = "=SUM(" + source + ")";
+    } else {
+        // On a single empty cell Calc enters its own formula editor. Ask it
+        // for its suggestion, then leave native edit mode without committing.
+        dispatch("AutoSum", {}, false);
+        const bool ready = syncSheet(FormulaState::Suggestion);
+        proposal = m_formula;
+        key(0, 1281); // Escape
+        if (!syncSheet(FormulaState::Empty) || !ready) return;
+        if (m_address != source || !m_formula.isEmpty()) {
+            emit problem("Nie udało się przygotować sumy. Sprawdź bieżącą komórkę.");
+            return;
+        }
+        if (!proposal.startsWith('=') || proposal == "=SUM()") {
+            emit problem("Nie znaleziono liczb obok komórki. Zaznacz zakres do zsumowania.");
+            return;
+        }
+    }
+    emit editCell(proposal, true);
 }
 
 bool OfficePage::setCell(const QString &value, int direction, bool edit)
@@ -251,6 +326,7 @@ bool OfficePage::sheetEvent(int type, const QByteArray &payload)
         return true;
     case LOK_CALLBACK_CELL_ADDRESS:
         m_address = QString::fromUtf8(payload);
+        if (m_address == m_requestedAddress) m_requestedAddress.clear();
         if (m_tools.remove("RangeSummary"))
             emit toolsChanged();
         emit cellChanged();

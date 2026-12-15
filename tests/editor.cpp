@@ -558,6 +558,54 @@ private slots:
         QTRY_COMPARE(page->selectedText(), QString("12/03/2026"));
     }
 
+    void tablePicker()
+    {
+        auto *menu = window->findChild<QObject *>("slashMenu");
+        auto *query = window->findChild<QQuickItem *>("slashQuery");
+        auto *grid = window->findChild<QQuickItem *>("tableGrid");
+        auto *size = window->findChild<QQuickItem *>("tableSize");
+        QVERIFY(menu && query && grid && size);
+        QVERIFY(page->open(":blank"));
+        QTRY_VERIFY(page->caret().height() > 0);
+        type("/tab 31x4");
+        QTRY_VERIFY(menu->property("badSize").toBool());
+        QTest::keyClick(window, Qt::Key_Return);
+        QVERIFY(query->hasActiveFocus() && !page->modified());
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        type("nagl");
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_VERIFY(page->hasActiveFocus());
+        type("Plan tygodnia");
+        QTest::keyClick(window, Qt::Key_Return);
+        type("/tab");
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_VERIFY(grid->isVisible());
+        QVERIFY(!window->grabWindow().isNull());
+        const auto point = grid->mapToScene(QPointF(grid->width() * 4.5 / 12, grid->height() * 5.5 / 8)).toPoint();
+        QTest::mouseMove(window, point);
+        QTRY_COMPARE(size->property("text").toString(), "6 × 5");
+        if (qEnvironmentVariableIsSet("MZ_GALLERY"))
+            QVERIFY(window->grabWindow().save("/documents/grid.png"));
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
+        QTRY_VERIFY(page->tools().value("InTable").toBool());
+        QVERIFY(page->saveCopy("Siatka", "odt"));
+        verifyCommands("odt", 6, 5, "Siatka");
+        QTest::keyClick(window, Qt::Key_Z, Qt::ControlModifier);
+        QTRY_VERIFY(!page->tools().value("InTable").toBool());
+        QTest::keyClick(window, Qt::Key_Slash, Qt::ControlModifier);
+        QTRY_VERIFY(query->hasActiveFocus());
+        type("tab 9x2");
+        QTRY_VERIFY(menu->property("sized").toBool());
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_VERIFY(page->tools().value("InTable").toBool());
+        type("Pierwsze spotkanie");
+        QVERIFY(page->saveCopy("Tabela ze skrótu", "docx"));
+        verifyCommands("docx", 9, 2, "Tabela ze skrótu");
+        QVERIFY(page->open("Tabela ze skrótu.docx"));
+        page->findText("Pierwsze spotkanie", false);
+        QTRY_COMPARE(page->selectedText(), QString("Pierwsze spotkanie"));
+    }
+
     void editTable()
     {
         QVERIFY(page->open(":blank"));
@@ -752,6 +800,101 @@ private slots:
         QTRY_COMPARE(page->formula(), "=B2*2");
         QTest::keyClick(window, Qt::Key_D, Qt::ControlModifier);
         QVERIFY(!page->modified());
+    }
+
+    void autoSum_data() { spreadsheet_data(); }
+
+    void autoSum()
+    {
+        QFETCH(QString, format);
+        QVERIFY(page->open(":cells"));
+        QTRY_COMPARE(page->formula(), "2");
+        auto *input = window->findChild<QQuickItem *>("formula");
+        QVERIFY(input);
+        QVERIFY(!window->grabWindow().isNull());
+        QSignalSpy errors(page, &OfficePage::problem);
+        QVERIFY(page->goTo("A1:A2")); // A3 already contains a formula.
+        QTRY_COMPARE(page->address(), "A1:A2");
+        click("autoSum");
+        QTRY_COMPARE(errors.count(), 1);
+        QTRY_COMPARE(page->address(), "A1:A2");
+        QVERIFY(!page->modified());
+        QVERIFY(page->goTo("A1:B2"));
+        QTRY_COMPARE(page->address(), "A1:B2");
+        page->autoSum();
+        QCOMPARE(errors.count(), 2);
+        QVERIFY(page->goTo("H15"));
+        QTRY_COMPARE(page->address(), "H15");
+        page->autoSum();
+        QCOMPARE(errors.count(), 3);
+        QVERIFY(!page->modified());
+
+        QVERIFY(page->goTo("A1:A3"));
+        QTRY_COMPARE(page->address(), "A1:A3");
+        click("autoSum");
+        QCOMPARE(errors.count(), 3);
+        QTRY_VERIFY(input->hasActiveFocus());
+        QCOMPARE(page->address(), "A4");
+        QCOMPARE(input->property("text").toString(), "=SUM(A1:A3)");
+        QVERIFY(!page->modified());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(page->hasActiveFocus());
+        QVERIFY(!page->modified());
+        QVERIFY(page->formula().isEmpty());
+
+        // A single cell uses Calc's suggested range. Its native editor must
+        // have been cancelled before focus moves to the formula bar.
+        QTest::keyClick(window, Qt::Key_Equal, Qt::AltModifier);
+        QCOMPARE(errors.count(), 3);
+        QTRY_VERIFY(input->hasActiveFocus());
+        QCOMPARE(input->property("text").toString(), "=SUM(A3:A3)");
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(!page->modified());
+        QVERIFY(page->formula().isEmpty());
+        QVERIFY(page->goTo("A1:A3"));
+        page->autoSum(); // Deliberately do not wait for the next frame.
+        QCOMPARE(errors.count(), 3);
+        QTRY_VERIFY(input->hasActiveFocus());
+        QCOMPARE(input->property("text").toString(), "=SUM(A1:A3)");
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(page->address(), "A5");
+        QVERIFY(page->goTo("A4"));
+        QTRY_COMPARE(page->selectedText().trimmed(), "10");
+        QTest::keyClick(window, Qt::Key_Z, Qt::ControlModifier);
+        QTRY_VERIFY(page->formula().isEmpty());
+        QTest::keyClick(window, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+        QTRY_COMPARE(page->formula(), "=SUM(A1:A3)");
+
+        // A formula can display no text. Such a cell is still occupied.
+        QVERIFY(page->goTo("C3"));
+        QVERIFY(page->setCell("=\"\"", 0));
+        QTRY_COMPARE(page->formula(), "=\"\"");
+        QVERIFY(page->goTo("C1:C2"));
+        page->autoSum();
+        QCOMPARE(errors.count(), 4);
+        QVERIFY(page->goTo("C3"));
+        QTRY_COMPARE(page->formula(), "=\"\"");
+
+        QVERIFY(page->goTo("Y1"));
+        QVERIFY(page->setCell("4", 0));
+        QVERIFY(page->goTo("Z1"));
+        QVERIFY(page->setCell("7", 0));
+        QVERIFY(page->goTo("Y1:Z1"));
+        QTRY_COMPARE(page->address(), "Y1:Z1");
+        QTest::keyClick(window, Qt::Key_Equal, Qt::AltModifier);
+        QTRY_VERIFY(input->hasActiveFocus());
+        QCOMPARE(page->address(), "AA1");
+        QCOMPARE(input->property("text").toString(), "=SUM(Y1:Z1)");
+        QTest::keyClick(window, Qt::Key_Return);
+        QVERIFY(page->saveCopy("Autosuma", format));
+        QVERIFY(page->open("Autosuma." + format));
+        QVERIFY(page->goTo("AA1"));
+        QTRY_COMPARE(page->formula(), "=SUM(Y1:Z1)");
+        QTRY_COMPARE(page->selectedText().trimmed(), "11");
+        QVERIFY(page->goTo("A3"));
+        QTRY_COMPARE(page->formula(), "=SUM(A1:A2)");
+        QVERIFY(page->goTo("A4"));
+        QTRY_COMPARE(page->selectedText().trimmed(), "10");
     }
 
     void pdfTools()

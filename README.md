@@ -6,7 +6,11 @@
 `/` w tekście, wybierz „Tabela” lub „Nagłówek” i pisz dalej. Pliki edytujesz
 lokalnie. Konto i dostęp do internetu nie są potrzebne do pracy.
 
-**0.2.0 · wydanie testowe · x86-64 · Wayland · [GPLv3 lub nowsza](LICENSE)**
+**0.3.0 · wydanie testowe · x86-64 · Wayland · [GPLv3 lub nowsza](LICENSE)**
+
+[Pobierz wydanie testowe](https://github.com/Majkenzik/mz-office/releases) ·
+[Wyniki testów](https://github.com/Majkenzik/mz-office/actions/workflows/check.yml) ·
+[Zgłoś błąd](https://github.com/Majkenzik/mz-office/issues/new/choose)
 
 ![Menu poleceń w MZ Office](site/images/commands.png)
 
@@ -58,7 +62,10 @@ Możesz otworzyć kopię pliku również z terminala.
 
 **Polecenia w tekście.** Wpisz `/` na początku akapitu lub po spacji.
 Możesz pominąć polskie znaki, np. `/nagl`. Strzałkami wybierasz działanie,
-a Enterem je zatwierdzasz. Dla `/tab` ustaw wymiary tabeli. Backspace
+a Enterem je zatwierdzasz. Po `/tab` wskaż myszą rozmiar tabeli na siatce
+i kliknij. Możesz też wpisać od razu **`/tab 4x3`** i nacisnąć Enter, aby
+wstawić cztery wiersze i trzy kolumny. Siatka pokazuje pierwsze osiem
+wierszy. Pola liczbowe i skrót obsługują do 30 wierszy i 12 kolumn. Backspace
 w pustym menu je zamyka, Esc zachowuje wpisany ukośnik. **Ctrl+/**
 wywołuje menu bez wstawiania znaku. W komórce tabeli wpisz `/wiersz` lub
 `/kolumna`, aby dodać wiersz lub kolumnę. Menu pozwala je też usuwać.
@@ -81,6 +88,13 @@ wiersze. Zaznaczenie wartości liczbowych pokazuje sumę i średnią na dole okn
 Dwuklik nazwy karty pozwala ją zmienić. Dla zgodności z XLSX aplikacja
 ogranicza nazwę do 31 znaków i wymaga unikalności w obrębie skoroszytu.
 
+**Autosumowanie.** Zaznacz `A1:A3` i naciśnij **Alt+=** lub kliknij **Σ**.
+W pustej komórce A4 zobaczysz propozycję `=SUM(A1:A3)`. Przy zaznaczeniu
+jednego wiersza wynik trafi po prawej. Gdy komórka docelowa jest zajęta,
+operacja zostanie przerwana. W pustej komórce Calc zaproponuje zakres na
+podstawie sąsiednich danych. Sprawdź propozycję na pasku formuły, szczególnie
+przy sumach częściowych. Enter zatwierdza, Esc anuluje.
+
 **PDF.** Zaznacz obszar do skopiowania lub podświetlenia. Przy komentarzu
 wskaż punkt na stronie. „Zmień tekst” wymaga unikalnego fragmentu w jednym
 obiekcie bieżącej strony. Program sprawdza tekst po zmianie oraz pozycje
@@ -102,6 +116,7 @@ wygląd przed udostępnieniem. Narzędzie nie służy do anonimizacji.
 | Ctrl+Alt+1, 2 lub 3 | Nadaj akapitowi styl nagłówka |
 | Ctrl+L, Ctrl+E, Ctrl+R, Ctrl+J | Wyrównaj akapit do lewej, do środka, do prawej lub wyjustuj |
 | Ctrl+D, Ctrl+R w arkuszu | Wypełnij zaznaczony zakres w dół lub w prawo |
+| Alt+= w arkuszu | Zaproponuj formułę sumy |
 | Ctrl+PageUp, Ctrl+PageDown | Poprzednia lub następna strona albo karta |
 | Ctrl z plusem, minusem lub 0 | Powiększenie, pomniejszenie lub skala 100% |
 
@@ -155,7 +170,8 @@ opisują czas reakcji i zużycie pamięci.
 Pierwszy skrypt buduje program, archiwa z kodem i binariami, sumy SHA-256
 oraz gotową do hostowania stronę w `dist/site/` i archiwum `*-site.zip`.
 Drugi sprawdza rozpakowane archiwa, uruchamia testy w wirtualnej sesji
-i kompiluje kod z czystej kopii.
+i kompiluje kod z czystej kopii. Opcja `./tools/verify.sh --parallel`
+uruchamia trzy niezależne zestawy testów okna równocześnie.
 Wymaga dodatkowo qdbus6 i desktop-file-validate. [Strona źródłowa](site/index.html)
 działa też bez serwera. `./mz-office --gallery` generuje zrzuty przykładów
 w `.build/gallery/`. Przed ich publikacją sprawdź wygląd i skopiuj wybrane

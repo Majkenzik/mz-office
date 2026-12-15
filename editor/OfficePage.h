@@ -94,6 +94,7 @@ public:
     Q_INVOKABLE void addSheet();
     Q_INVOKABLE QString renameSheet(const QString &name);
     Q_INVOKABLE void fillRange(bool down);
+    Q_INVOKABLE void autoSum();
     Q_INVOKABLE bool goTo(const QString &reference);
     Q_INVOKABLE bool setCell(const QString &value, int direction, bool edit = true);
 
@@ -147,6 +148,8 @@ protected:
 private:
     struct DocumentEvents;
     bool finishInput();
+    enum class FormulaState { Any, Suggestion, Empty };
+    bool syncSheet(FormulaState expected = FormulaState::Any);
     static void callback(int type, const char *payload, void *context);
     void handleEvent(int type, const QByteArray &payload);
     bool sheetEvent(int type, const QByteArray &payload);
@@ -201,7 +204,7 @@ private:
 
     bool m_sheet = false;
     QString m_address, m_formula;
-    QString m_requestedTab;
+    QString m_requestedTab, m_requestedAddress;
     int m_tab = 0;
     QStringList m_tabs;
     QVariantList m_columns, m_rows;
