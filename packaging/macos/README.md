@@ -28,7 +28,11 @@ System może zachować kontener aplikacji z danymi testowymi.
 
 - odmowę odczytu przygotowanego pliku poza kontenerem oraz połączenia TCP
   z adresem pętli zwrotnej. Sam brak usługi na porcie nie wystarcza do zaliczenia próby,
-- okno Cocoa, edycję i ponowne otwarcie DOCX, ODT, XLSX i ODS, polskie znaki
+- okno Cocoa w dwóch rozmiarach, panel Studio, przejście do nagłówka i tryb
+  skupienia pod F8,
+- wstawienie nagłówka i tabeli przez `/nagl` i `/tab 4x3`, zapis DOCX,
+  tytuł w spisie treści i zawartość komórki po ponownym otwarciu,
+- edycję i ponowne otwarcie DOCX, ODT, XLSX i ODS, polskie znaki
   oraz wynik formuły po zmianie komórki,
 - eksport dokumentu do PDF, rysowanie, wyszukiwanie i odczyt tekstu przez PDFKit,
 - obsługę zdarzeń otwarcia pliku i zakończenia programu, zachowanie szkicu,

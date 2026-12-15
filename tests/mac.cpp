@@ -74,6 +74,55 @@ int macSmokeTest(QQuickWindow *window)
 
     const QString dir = PlatformPaths::documents();
     const QString base = "Próba " + QUuid::createUuid().toString(QUuid::Id128).left(8);
+    auto *side = window->findChild<QQuickItem *>("studioSidebar");
+    auto *query = window->findChild<QQuickItem *>("slashQuery");
+    CHECK(side && query && page->open(":plan"));
+    EVENTUALLY(side->isVisible() && page->caret().height() > 0);
+    CHECK(page->headings().size() == 3);
+    const auto top = page->caret().top();
+    CHECK(page->goToHeading(1));
+    EVENTUALLY(page->caret().top() > top + 100);
+    CHECK(!page->modified());
+    QTest::keyClick(window, Qt::Key_F8);
+    EVENTUALLY(window->property("focusMode").toBool() && !side->isVisible());
+    QTest::keyClick(window, Qt::Key_F8);
+    EVENTUALLY(side->isVisible());
+    window->resize(720, 480);
+    EVENTUALLY(!side->isVisible());
+    window->resize(1160, 850);
+    EVENTUALLY(side->isVisible());
+    qInfo() << "PASS Studio sidebar, outline, focus mode and compact layout";
+
+    const auto type = [window](const QString &text) {
+        for (const auto ch : text) {
+            QKeyEvent event(QEvent::KeyPress, ch.toUpper().unicode(), Qt::NoModifier, ch);
+            QCoreApplication::sendEvent(window, &event);
+        }
+    };
+    CHECK(page->open(":blank"));
+    EVENTUALLY(page->hasActiveFocus() && page->caret().height() > 0);
+    type("/");
+    EVENTUALLY(query->hasActiveFocus());
+    type("nagl");
+    QTest::keyClick(window, Qt::Key_Return);
+    EVENTUALLY(page->hasActiveFocus() && page->modified());
+    type("Plan tygodnia");
+    QTest::keyClick(window, Qt::Key_Return);
+    type("/");
+    EVENTUALLY(query->hasActiveFocus());
+    type("tab 4x3");
+    QTest::keyClick(window, Qt::Key_Return);
+    EVENTUALLY(page->tools().value("InTable").toBool());
+    type("Wtorek");
+    const auto report = base + " Studio";
+    CHECK(page->saveCopy(report, "docx"));
+    CHECK(page->open(report + ".docx"));
+    CHECK(page->headings().size() == 1);
+    CHECK(page->headings().first().toMap().value("title") == "Plan tygodnia");
+    page->findText("Wtorek", false);
+    EVENTUALLY(page->selectedText() == "Wtorek");
+    qInfo() << "PASS Studio slash commands, heading and table content after DOCX reopen";
+
     const QString phrase = "Zażółć gęślą jaźń – Kraków";
     for (const QString &format : QStringList{"odt", "docx"}) {
         CHECK(page->open(":blank"));
