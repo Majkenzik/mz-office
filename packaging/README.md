@@ -14,6 +14,9 @@ Jeśli system ma inne wersje bibliotek, skompiluj archiwum źródłowe.
 
 ## Praca
 
+- Przeciągnij nazwę pliku lub puste miejsce w nagłówku, aby przenieść
+  okno. Dwuklik maksymalizuje je lub przywraca do poprzedniego rozmiaru.
+  Możesz też przeciągać krawędzie i narożniki okna.
 - Wpisz `/` na początku akapitu lub po spacji. Wypróbuj `/nagl` lub `/tab`.
   Wskaż rozmiar na siatce albo wpisz `/tab 4x3` i wciśnij Enter.
   W tabeli dodasz wiersz lub kolumnę przez **Ctrl+/**. **Ctrl+Enter**

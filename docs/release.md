@@ -20,6 +20,10 @@ Wersja 0.3.0 jest przeznaczona do testów. Źródła są dostępne w
 
 ## Otwarte próby
 
+- Na pulpicie KDE przetestuj przyciąganie okna do krawędzi i kafelkowanie.
+  Sprawdź przeciąganie między monitorami o różnej skali, powrót z minimalizacji
+  i zamykanie dokumentu podczas wpisywania formuły. Testy automatyczne
+  obejmują zmianę rozmiaru, dwuklik, przywracanie okna oraz pytanie o zapis.
 - Na plikach z kilkuset stronami sprawdź płynność przewijania i zaznaczania
   między stronami, skok na ostatnią stronę, obrót PDF i zmianę skali okna
   między dwoma monitorami. Testy automatyczne obejmują krótsze dokumenty

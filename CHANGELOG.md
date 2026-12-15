@@ -2,6 +2,9 @@
 
 ## 0.3.0 · wydanie testowe
 
+- Jeden nagłówek łączy nazwę dokumentu, akcje pliku i przyciski okna.
+  Dwuklik maksymalizuje okno lub przywraca poprzedni rozmiar. Przesuwanie
+  i zmianę rozmiaru za krawędzie oraz narożniki obsługuje KWin.
 - Po `/tab` rozmiar tabeli wybierzesz na siatce. Skrót `/tab 4x3`
   wstawia cztery wiersze i trzy kolumny. Dostępne są również pola liczbowe.
 - W arkuszach **Σ** oraz **Alt+=** proponują sumę zaznaczonego wiersza lub

@@ -10,7 +10,9 @@ ApplicationWindow {
     height: 850
     minimumWidth: 720
     minimumHeight: 480
-    color: "#eff2f0"
+    flags: Qt.Window | Qt.FramelessWindowHint
+    color: "transparent"
+    background: Rectangle { radius: frame.corner; color: "#eff2f0" }
     title: page.ready ? (page.modified ? "• " : "") + page.title + " — MZ Office" : "MZ Office"
     font.family: "Adwaita Sans"
     font.pixelSize: 14
@@ -137,14 +139,14 @@ ApplicationWindow {
     component Rule: Rectangle {
         height: 1; width: parent.width; color: "#dfe4e1"
     }
-    header: Rectangle {
-        enabled: !win.picking
-        height: 60
-        color: "white"
-        Rule { anchors.bottom: parent.bottom }
+    header: WindowFrame {
+        id: frame
+        host: win
         RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 20; anchors.rightMargin: 16
-            spacing: 9
+            enabled: !win.picking
+            clip: true
+            anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: frame.controlsWidth + 16
+            spacing: win.width >= 880 ? 9 : 6
             AbstractButton {
                 objectName: "home"
                 implicitWidth: 34; implicitHeight: 34
@@ -154,13 +156,16 @@ ApplicationWindow {
                 contentItem: Image { source: "qrc:/assets/icon.svg"; sourceSize.width: 96; sourceSize.height: 96 }
                 onClicked: if (page.ready) win.requestOpen(":home")
             }
-            Label { visible: !page.ready || win.width > 960; text: "MZ Office"; font.pixelSize: 16; font.weight: Font.DemiBold; color: "#1d3329" }
-            Label { visible: page.ready && win.width > 960; text: "/"; color: "#a9b5ad"; font.pixelSize: 17; leftPadding: 5; rightPadding: 5 }
+            Label { visible: !page.ready || win.width >= 1040; text: "MZ Office"; font.pixelSize: 16; font.weight: Font.DemiBold; color: "#1d3329" }
+            Label { visible: page.ready && win.width >= 1040; text: "/"; color: "#a9b5ad"; font.pixelSize: 17; leftPadding: 5; rightPadding: 5 }
             Label {
                 visible: page.ready
+                objectName: "documentTitle"
                 text: page.title; textFormat: Text.PlainText
                 elide: Text.ElideMiddle; color: "#264538"; font.weight: Font.Medium
-                Layout.maximumWidth: win.width * 0.24
+                Layout.fillWidth: true
+                Layout.minimumWidth: Math.min(implicitWidth, 56)
+                Layout.maximumWidth: Math.min(Math.ceil(implicitWidth) + 1, win.width * 0.24)
             }
             Rectangle {
                 visible: page.ready && win.width > 840
@@ -171,7 +176,7 @@ ApplicationWindow {
                 }
             }
             Rectangle { visible: page.modified; width: 7; height: 7; radius: 4; color: "#168057" }
-            Item { Layout.fillWidth: true }
+            Item { objectName: "titleSpace"; Layout.fillWidth: true; Layout.minimumWidth: 52; Layout.fillHeight: true }
             Label {
                 visible: !page.ready
                 text: "Praca offline"; font.pixelSize: 13; color: "#31654f"
@@ -179,31 +184,31 @@ ApplicationWindow {
                 Rectangle { width: 7; height: 7; radius: 4; color: "#168057"; anchors.verticalCenter: parent.verticalCenter }
             }
             ActionButton {
-                visible: page.ready
-                text: win.width >= 820 ? "Nowy" : ""
+                visible: page.ready && win.width >= 600
+                text: win.width >= 900 ? "Nowy" : ""
                 objectName: "new"
                 glyph: "M10 4V16 M4 10H16"
                 hint: page.sheet ? "Nowy arkusz  ·  Ctrl+Shift+N" : "Nowy dokument  ·  Ctrl+N"
                 onClicked: win.requestOpen(page.sheet ? ":sheet" : ":blank")
             }
             ActionButton {
-                visible: page.ready
-                text: win.width >= 820 ? "Otwórz" : ""
+                visible: page.ready && win.width >= 600
+                text: win.width >= 900 ? "Otwórz" : ""
                 objectName: "open"
                 glyph: "M2 15V5Q2 3.5 3.5 3.5H7L9 6H15Q16.5 6 16.5 7.5V9 M2 15L4.5 9H18L15.5 16H3Q2 16 2 15"
                 hint: "Otwórz dokument  ·  Ctrl+O"
                 onClicked: panel.show("open")
             }
             ActionButton {
-                visible: page.ready && !page.pdf
+                visible: page.ready && !page.pdf && win.width >= 600
                 objectName: "exportPdf"
-                text: "PDF"
+                text: win.width >= 820 ? "PDF" : ""
                 glyph: "M10 3V13M6 9L10 13L14 9 M3 13V17H17V13"
                 hint: "Eksportuj PDF  ·  Ctrl+Shift+E"
                 onClicked: win.saveDialog(true)
             }
             ActionButton {
-                visible: page.canSave && !page.pdf
+                visible: page.canSave && !page.pdf && win.width >= 600
                 objectName: "saveCopy"
                 hint: "Zapisz jako  ·  Ctrl+Shift+S"
                 glyph: "M8 3H17V13H14 M3 7H12V17H3Z"
@@ -211,18 +216,20 @@ ApplicationWindow {
             }
             ActionButton {
                 visible: page.ready
-                text: page.pdf ? "Zapisz kopię" : "Zapisz"
+                text: win.width < 600 ? "" : page.pdf ? "Zapisz kopię" : "Zapisz"
                 objectName: "save"
                 primary: true
                 enabled: !page.pdf || page.canAnnotate
                 glyph: "M4 3H13L17 7V16Q17 17 16 17H4Q3 17 3 16V4Q3 3 4 3 M6.5 3V8H12.5V3 M6.5 17V12H13.5V17"
-                hint: text + "  ·  Ctrl+S"
+                hint: (page.pdf ? "Zapisz kopię" : "Zapisz") + "  ·  Ctrl+S"
                 onClicked: win.saveActive()
             }
         }
     }
     Home {
         id: home
+        bottomLeftRadius: frame.corner
+        bottomRightRadius: frame.corner
         visible: !page.ready
         anchors.fill: parent
         editor: page
@@ -400,6 +407,8 @@ ApplicationWindow {
     footer: Rectangle {
         visible: page.ready
         height: 42
+        bottomLeftRadius: frame.corner
+        bottomRightRadius: frame.corner
         color: "#ffffff"
         Rule {}
         RowLayout {
@@ -546,7 +555,7 @@ ApplicationWindow {
         focus: true
         closePolicy: Popup.CloseOnEscape
         background: Rectangle { radius: 13; color: "white"; border.color: "#dce3df" }
-        Overlay.modal: Rectangle { color: "#50203229" }
+        Overlay.modal: Rectangle { radius: frame.corner; color: "#50203229" }
         function show(nextMode, pdfOnly) {
             error = ""
             onlyPdf = !!pdfOnly

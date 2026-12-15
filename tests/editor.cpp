@@ -145,6 +145,81 @@ private slots:
         QVERIFY(!window->grabWindow().isNull());
     }
 
+    void windowFrame()
+    {
+        QVERIFY(window->flags().testFlag(Qt::FramelessWindowHint));
+        auto *root = window->contentItem();
+        auto *outline = byName(root, "windowOutline");
+        auto *space = byName(root, "titleSpace");
+        auto *maximize = byName(root, "maximizeWindow");
+        QVERIFY(outline && space && maximize);
+        QCOMPARE(outline->size(), QSizeF(window->size()));
+        const auto initial = window->size();
+        const auto titlePoint = space->mapToScene(space->boundingRect().center()).toPoint();
+        QTest::mouseDClick(window, Qt::LeftButton, Qt::NoModifier, titlePoint);
+        QTRY_COMPARE(window->visibility(), QWindow::Maximized);
+        QTRY_VERIFY(!outline->isVisible());
+        QCOMPARE(maximize->property("hint").toString(), "Przywróć rozmiar");
+        QVERIFY(!window->grabWindow().isNull());
+        click("maximizeWindow");
+        QTRY_COMPARE(window->visibility(), QWindow::Windowed);
+        QTRY_VERIFY(outline->isVisible());
+        QTRY_COMPARE(window->size(), initial);
+
+        QVERIFY(page->open(":blank"));
+        QTRY_VERIFY(page->caret().height() > 0);
+        type("Pierwsza wersja");
+        QVERIFY(page->saveCopy("Szczegółowy harmonogram pracy na najbliższe spotkanie zespołu", "docx"));
+        type(" robocza");
+        QTRY_VERIFY(page->modified());
+        auto *title = byName(root, "documentTitle");
+        auto *save = byName(root, "save");
+        auto *minimize = byName(root, "minimizeWindow");
+        auto *close = byName(root, "closeWindow");
+        QVERIFY(title && save && minimize && close);
+        for (int width : {720, 820, 841, 880, 900, 1040, 1160}) {
+            window->resize(width, 600);
+            QTRY_COMPARE(outline->width(), qreal(width));
+            QVERIFY(!window->grabWindow().isNull());
+            QVERIFY(title->width() >= 48);
+            QVERIFY(space->width() >= 50);
+            QVERIFY(save->mapToScene({save->width(), 0}).x() < minimize->mapToScene({0, 0}).x());
+            QVERIFY(close->mapToScene({close->width(), 0}).x() <= width);
+            if (width == 720 && qEnvironmentVariableIsSet("MZ_GALLERY"))
+                QVERIFY(window->grabWindow().save("/documents/compact.png"));
+        }
+        window->resize(initial);
+        QTRY_COMPARE(outline->size(), QSizeF(initial));
+        for (int v : {0, 1, 2}) {
+            for (int h : {0, 1, 2}) {
+                if (v == 1 && h == 1) continue;
+                const int edges = (v == 0 ? Qt::TopEdge : v == 2 ? Qt::BottomEdge : 0)
+                                | (h == 0 ? Qt::LeftEdge : h == 2 ? Qt::RightEdge : 0);
+                auto *handle = byName(outline, "resizeEdge" + QString::number(edges));
+                QVERIFY(handle);
+                const QPointF hit(2 + h * (initial.width() - 4) / 2, 2 + v * (initial.height() - 4) / 2);
+                QVERIFY(handle->contains(handle->mapFromScene(hit)));
+            }
+        }
+        click("closeWindow");
+        auto *panel = window->findChild<QObject *>("filePanel");
+        QVERIFY(panel);
+        QTRY_VERIFY(panel->property("visible").toBool());
+        QCOMPARE(panel->property("mode").toString(), "discard");
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(page->hasActiveFocus());
+        QVERIFY(window->isVisible() && page->modified());
+        click("home");
+        QTRY_VERIFY(panel->property("visible").toBool());
+        QCOMPARE(panel->property("pending").toString(), ":home");
+        QVERIFY(!window->grabWindow().isNull());
+        click("discardChanges");
+        QTRY_VERIFY(!panel->property("visible").toBool());
+        QTRY_VERIFY(!page->ready());
+        QVERIFY(byName(root, "closeWindow"));
+        QVERIFY(page->open(":plan"));
+    }
+
     void roundtrip_data()
     {
         QTest::addColumn<QString>("format");

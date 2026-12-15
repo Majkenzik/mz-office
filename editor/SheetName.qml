@@ -16,7 +16,7 @@ Popup {
     focus: true
     closePolicy: Popup.CloseOnEscape
     background: Rectangle { radius: 12; color: "white"; border.color: "#dce3df" }
-    Overlay.modal: Rectangle { color: "#50203229" }
+    Overlay.modal: Rectangle { radius: ApplicationWindow.window?.background?.radius ?? 0; color: "#50203229" }
     function show() {
         error = ""
         input.text = editor.sheets[editor.currentSheet] || ""

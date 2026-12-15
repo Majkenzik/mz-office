@@ -93,7 +93,7 @@ Row {
         modal: true; focus: true
         onClosed: editor.forceActiveFocus()
         background: Rectangle { radius: 14; color: "white"; border.color: "#dce2df" }
-        Overlay.modal: Rectangle { color: "#50173327" }
+        Overlay.modal: Rectangle { radius: ApplicationWindow.window?.background?.radius ?? 0; color: "#50173327" }
         contentItem: ColumnLayout {
             spacing: 14
             Label {

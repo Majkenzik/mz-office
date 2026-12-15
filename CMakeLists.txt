@@ -23,7 +23,7 @@ target_include_directories(office_engine PUBLIC editor)
 target_include_directories(office_engine SYSTEM PRIVATE "${LOK_INCLUDE_DIR}")
 target_link_libraries(office_engine PUBLIC Qt6::Quick Qt6::QuickControls2 PkgConfig::POPPLER LibArchive::LibArchive ${CMAKE_DL_LIBS})
 qt_add_resources(office_engine assets PREFIX "/" FILES
-    editor/Main.qml editor/SlashMenu.qml editor/Home.qml editor/CellBar.qml editor/SheetName.qml
+    editor/Main.qml editor/WindowFrame.qml editor/SlashMenu.qml editor/Home.qml editor/CellBar.qml editor/SheetName.qml
     editor/SheetHeaders.qml editor/FormatBar.qml editor/PdfTools.qml editor/FindBar.qml editor/ActionButton.qml editor/plan.fodt editor/blank.fodt
     editor/blank.fods editor/budget.fods prototype/sample.fods assets/icon.svg)
 

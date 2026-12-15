@@ -54,6 +54,12 @@ Możesz otworzyć kopię pliku również z terminala.
 
 ## Codzienna praca
 
+**Okno.** Przyciski minimalizacji, maksymalizacji i zamykania znajdziesz
+w prawym rogu nagłówka. Przeciągnij nazwę dokumentu lub puste miejsce
+na pasku, aby przenieść okno. Dwuklik maksymalizuje je lub przywraca do
+poprzednich wymiarów. Rozmiar zmienisz, przeciągając krawędź albo narożnik.
+Przy zamykaniu dokumentu z niezapisanymi zmianami program zapyta o zapis.
+
 | Widok | Dostępne funkcje |
 |---|---|
 | [Tekst](site/images/writer.png) | ODT i DOCX, style, czcionki, kolory, wyrównanie, listy, edycja tabel, obrazy, licznik słów i znaków, wyszukiwanie i zamiana, eksport PDF |
